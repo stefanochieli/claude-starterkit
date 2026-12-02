@@ -167,15 +167,19 @@ test('fails open on invalid input and works with "type": "module"', () => {
   assert.equal(run(bash('npm ci'), esm), null);
 });
 
-test('hook and permission templates are valid JSON and point at the hook', () => {
+test('web-defence template is valid JSON and point at the hook', () => {
   const dir = path.join(__dirname, '..', 'plugins', 'starterkit', 'templates');
-  const hooks = JSON.parse(fs.readFileSync(path.join(dir, 'guard-web-hooks.json'), 'utf8'));
-  const entry = hooks.hooks.PreToolUse[0];
+  const perms = JSON.parse(fs.readFileSync(path.join(dir, 'web-defence.json'), 'utf8'));
+  const entry = perms.hooks.PreToolUse[0];
   assert.match(entry.matcher, /Bash/);
   assert.match(entry.matcher, /WebFetch/);
   assert.match(entry.hooks[0].command, /guard-web\.js/);
-  const perms = JSON.parse(fs.readFileSync(path.join(dir, 'permissions-web-example.json'), 'utf8'));
   assert.ok(perms.permissions.deny.includes('Read(./.env)'));
   assert.ok(!perms.permissions.ask.includes('WebFetch'), 'a bare WebFetch in ask cancels the domain allow list');
   assert.ok(perms.permissions.allow.every((r) => r.startsWith('WebFetch(domain:')));
+});
+
+test('guard-web.js carries a version line that audit-config checks', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'plugins', 'starterkit', 'templates', 'guard-web.js'), 'utf8');
+  assert.match(src, /^\/\/ guard-web-version: \d+$/m);
 });

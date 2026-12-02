@@ -75,3 +75,38 @@ test('global template has one balanced marker block with the verification, tests
   assert.match(t, /Never modify or weaken existing tests/);
   assert.match(t, /Do not agree to please me/);
 });
+
+// The skills are the product: guard the instructions that must not disappear.
+test('skills keep their key instructions', () => {
+  const skill = (n) => read('plugins/starterkit/skills/' + n + '/SKILL.md');
+  const setup = skill('setup-project');
+  assert.match(setup, /Phase 3 - Apply \(only after my OK\)/);
+  assert.match(setup, /Start Phase 3 without my confirmation/);
+  assert.match(setup, /Write no file in this phase/);
+  assert.match(setup, /guard-web\.js/);
+  assert.match(setup, /web-defence\.json/);
+  assert.match(setup, /bare `WebFetch` in `ask`/);
+  assert.match(setup, /no sandbox/i);
+  assert.match(setup, /Do NOT/);
+  assert.match(setup, /effort-guard@synced/);
+  const audit = skill('audit-config');
+  assert.match(audit, /empty means "report"/);
+  assert.match(audit, /make a backup copy/);
+  assert.match(audit, /guard-web-version/);
+  assert.match(audit, /Do NOT/);
+  const deeper = skill('deeper');
+  assert.match(deeper, /Do NOT execute the task/);
+  for (const s of [setup, audit, deeper]) {
+    assert.match(s, /disable-model-invocation: true/);
+    assert.match(s, /language I write to you in/);
+  }
+});
+
+test('every template file referenced by a skill exists', () => {
+  for (const n of ['setup-project', 'audit-config']) {
+    const text = read('plugins/starterkit/skills/' + n + '/SKILL.md');
+    for (const m of text.matchAll(/templates\/([\w.-]+\.(?:json|js|md))/g)) {
+      assert.ok(fs.existsSync(path.join(ROOT, 'plugins/starterkit/templates', m[1])), n + ' references missing ' + m[1]);
+    }
+  }
+});

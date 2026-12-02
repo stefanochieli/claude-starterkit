@@ -1,0 +1,47 @@
+{
+  "_comment": "OPTIONAL, proposed by setup-project. Merge into the project's .claude/settings.json and copy guard-web.js to .claude/hooks/guard-web.js. Do not put a bare WebFetch in ask: ask rules are evaluated before allow rules and would cancel the domain list. Bash(curl *) does not stop sh -c 'curl ...' or /usr/bin/curl: that is why the hook is also needed. Replace the example domains with the documentation sites of this project's stack (extra domains for the hook: GUARD_WEB_ALLOWED_DOMAINS). The sandbox block works only on macOS, Linux and WSL2: remove it on native Windows. The hook needs Node 18+.",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.npmrc)",
+      "Read(~/.m2/settings.xml)"
+    ],
+    "ask": [
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(npx *)",
+      "Bash(sh -c *)",
+      "Bash(bash -c *)"
+    ],
+    "allow": [
+      "WebFetch(domain:docs.spring.io)",
+      "WebFetch(domain:angular.dev)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|WebFetch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-web.js\""
+          }
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "network": {
+      "allowedDomains": [
+        "registry.npmjs.org",
+        "repo.maven.apache.org",
+        "github.com"
+      ]
+    }
+  }
+}
