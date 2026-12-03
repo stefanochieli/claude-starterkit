@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New plugin `plugins/starterkit-copilot` for GitHub Copilot (CLI and VS Code): skills `copilot-setup-project` (lean `.github/copilot-instructions.md`, optional `.instructions.md` files, one source of truth with `CLAUDE.md`/`AGENTS.md`) and `copilot-audit-config`, plus templates. Listed in `.github/plugin/marketplace.json`; the Claude marketplace is unchanged. The `starterkit` plugin itself is unchanged.
+
 ## 0.9.0
 
 - Skills answer in the language you write in. `setup-project` is shorter (about 6 KB instead of 10 KB): the proposal is one table (what / why / cost) followed by the CLAUDE.md draft, and nothing is written before your OK. It also accepts the output of `claude plugin list` and `effort-guard@synced`, and says what it could not verify in cloud sessions instead of recommending blindly.

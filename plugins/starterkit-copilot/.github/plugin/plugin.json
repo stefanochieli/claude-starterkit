@@ -1,0 +1,12 @@
+{
+  "name": "starterkit-copilot",
+  "version": "0.1.0",
+  "description": "Verification-first, low-context setup for GitHub Copilot: per-project .github/copilot-instructions.md (and CLAUDE.md when you also use Claude Code), plus an audit of Copilot customization files.",
+  "author": {
+    "name": "stefanochieli"
+  },
+  "homepage": "https://github.com/stefanochieli/claude-starterkit",
+  "repository": "https://github.com/stefanochieli/claude-starterkit",
+  "license": "MIT",
+  "keywords": ["github-copilot", "copilot-instructions", "claude-md", "verification", "audit"]
+}

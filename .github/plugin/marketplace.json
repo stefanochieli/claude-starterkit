@@ -1,0 +1,13 @@
+{
+  "name": "claude-starterkit",
+  "owner": {
+    "name": "stefanochieli"
+  },
+  "plugins": [
+    {
+      "name": "starterkit-copilot",
+      "source": "./plugins/starterkit-copilot",
+      "description": "Two skills for GitHub Copilot (copilot-setup-project, copilot-audit-config) that keep copilot-instructions.md and CLAUDE.md lean and verification-first."
+    }
+  ]
+}

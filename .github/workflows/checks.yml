@@ -79,6 +79,8 @@ jobs:
       - name: JSON files are valid
         run: |
           for f in .claude-plugin/marketplace.json \
+                   .github/plugin/marketplace.json \
+                   plugins/starterkit-copilot/.github/plugin/plugin.json \
                    plugins/starterkit/.claude-plugin/plugin.json \
                    plugins/starterkit/hooks/hooks.json \
                    .github/rulesets/protect-main.json; do
