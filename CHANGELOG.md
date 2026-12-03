@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+
+- Skills answer in the language you write in. `setup-project` is shorter (about 6 KB instead of 10 KB): the proposal is one table (what / why / cost) followed by the CLAUDE.md draft, and nothing is written before your OK. It also accepts the output of `claude plugin list` and `effort-guard@synced`, and says what it could not verify in cloud sessions instead of recommending blindly.
+- Templates: `guard-web-hooks.json` and `permissions-web-example.json` are merged into `web-defence.json`. `guard-web.js` starts with a `// guard-web-version: N` line, and `audit-config` flags project copies that are older. The Stop-hook example exits at once when the working tree is clean.
+- Tests now check the key instructions of each skill (wait for OK before Phase 3, web defence, "Do NOT" list, report-only default) and that templates referenced by a skill exist.
+- Removed the hand-run skill evals (`plugins/starterkit/evals/`), replaced by those tests, and two README sections that summarised external guides (kept as one "Background" paragraph).
+
 ## 0.8.0
 
 - Defence against malicious web results. New templates: `guard-web.js` (PreToolUse hook: denies pipe-to-shell, `certutil -urlcache`, `bitsadmin /transfer`, `mshta` and direct `.exe`/`.msi`/`.ps1`/`.sh` downloads; asks before package installs and before WebFetch or network commands to domains outside a list), `guard-web-hooks.json` and `permissions-web-example.json`. Nothing is enabled by the plugin and the always-on context is unchanged.

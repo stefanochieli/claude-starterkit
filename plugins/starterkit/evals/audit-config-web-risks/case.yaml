@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: audit-config-web-risks
-context:
-  scaffold_script: scaffold.sh

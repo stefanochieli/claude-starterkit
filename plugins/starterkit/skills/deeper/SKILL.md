@@ -5,7 +5,7 @@ argument-hint: <task description>
 disable-model-invocation: true
 ---
 
-I want a deeper version of this task, not a bigger one.
+I want a deeper version of this task, not a bigger one. Answer in the language I write to you in.
 
 Task: $ARGUMENTS
 

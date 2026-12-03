@@ -1,12 +1,12 @@
 {
-  "_comment": "OPTIONAL example, not enabled by the plugin. Copy into a project's .claude/settings.json and replace the command. Use only if the check is fast; a slow Stop hook makes every turn expensive. When the check fails, make the command exit with code 2 and print on stderr the failed check and the command to rerun it: that stderr text is what the model receives (with exit code 1 it only reaches you).",
+  "_comment": "OPTIONAL example, not enabled by the plugin. Copy into a project's .claude/settings.json and replace the check. Use only if the check takes seconds. It exits at once when the working tree is clean, so chat-only turns cost nothing. On failure the check must exit with code 2 and print on stderr the failed check and the command to rerun it: that text is what the model receives (with exit code 1 it only reaches you).",
   "hooks": {
     "Stop": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "REPLACE_WITH_YOUR_FAST_VERIFICATION_COMMAND"
+            "command": "[ -z \"$(git status --porcelain)\" ] && exit 0; REPLACE_WITH_YOUR_FAST_VERIFICATION_COMMAND"
           }
         ]
       }

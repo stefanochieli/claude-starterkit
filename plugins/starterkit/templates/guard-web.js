@@ -1,7 +1,8 @@
+// guard-web-version: 1
 // guard-web: PreToolUse hook that defends an agent against malicious web results
 // (README or search hits that say "run this installer", invented or typo-squatted
 // package names, instructions hidden in pages). Copy it to .claude/hooks/guard-web.js
-// and register it with guard-web-hooks.json. Needs only Node 18+, no dependencies.
+// and register it with the hooks block of web-defence.json. Needs only Node 18+, no dependencies.
 //
 //   deny  pipe-to-shell, certutil -urlcache, bitsadmin /transfer, mshta, direct
 //         downloads of .exe/.msi/.ps1/.sh
