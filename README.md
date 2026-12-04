@@ -216,3 +216,16 @@ Kit minimale per Claude Code: poco contesto (le skill si caricano solo se le ric
 ## License
 
 MIT
+
+## GitHub Copilot
+
+`plugins/starterkit-copilot` does the same job for GitHub Copilot: `copilot-setup-project` proposes lean `.github/copilot-instructions.md` (plus `.instructions.md` files per stack, and a single source of truth with `CLAUDE.md`), and `copilot-audit-config` audits the Copilot files. Install in Copilot CLI:
+
+```
+copilot plugin marketplace add stefanochieli/claude-starterkit
+copilot plugin install starterkit-copilot@claude-starterkit
+```
+
+Then ask Copilot to use the `copilot-setup-project` skill. Hooks and the `verifier` agent are not ported. VS Code also reads `CLAUDE.md` and skills, so check the current VS Code docs for how to install plugins there (not verified here).
+
+*In italiano:* `plugins/starterkit-copilot` offre per GitHub Copilot le stesse cose: setup di `.github/copilot-instructions.md` (e `CLAUDE.md` se usi anche Claude Code) e audit della configurazione. Installazione con i due comandi `copilot plugin` qui sopra.
