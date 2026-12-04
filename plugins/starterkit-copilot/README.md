@@ -2,11 +2,15 @@
 
 GitHub Copilot counterpart of the `starterkit` plugin: same verification-first approach, targeting `.github/copilot-instructions.md` (and `CLAUDE.md` when you also use Claude Code).
 
-| Skill | Purpose |
+| Piece | Purpose |
 |---|---|
 | `copilot-setup-project` | Analyzes the repo and proposes lean instructions: `.github/copilot-instructions.md`, optional `.github/instructions/*.instructions.md`, and a single source of truth with `CLAUDE.md` / `AGENTS.md`. Nothing is written before your OK. |
+| `copilot-deeper` | Rewrites a task into a deeper (not bigger) version: what a senior would add, which raw sources to read, what proves it is right. Does not execute; waits for your OK. |
+| `verifier` agent | Clean-context checker (tools: read, search, execute): runs the project's checks and flags weakened tests. Select it with `/agent` in Copilot CLI or the agents picker in VS Code. |
 | `copilot-audit-config` | Audits instruction files, prompts, skills, agents and MCP config for bloat, duplication across tools, stale content and web-result risks. Report-only unless you say "apply". |
 
 `templates/` holds a `copilot-instructions.md` skeleton and a path-specific `.instructions.md` example (not installed by the plugin).
 
-The Claude Code hooks (alerts, `guard-web`) and the `verifier` agent are not ported: Copilot hook support is not documented for plugins.
+Same as `starterkit`: setup, audit, deeper and verifier. The challenge rule (check the user's proposals, prefer the simplest, cheapest solution, short answers) is in the `copilot-instructions.md` template, because Copilot has no global install step like `scripts/install-global.sh`.
+
+Not ported: the alert hooks (`notify.js`). Copilot plugins can now ship hooks (`agentStop`, `notification` in Copilot CLI; hooks are in preview in VS Code), but the payloads differ from Claude Code and the alerts have not been tested there. `guard-web.js` is an optional template in `starterkit` too, not enabled by either plugin.

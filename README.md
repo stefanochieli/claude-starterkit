@@ -55,7 +55,7 @@ Plugins cannot ship a CLAUDE.md, so a short block of global rules is installed b
 ./scripts/install-global.ps1 -Remove     # undo
 ```
 
-The block has three rules: verify before saying "done", never weaken tests, and challenge instead of agreeing (Claude contradicts you with evidence when you diverge from the code, docs or tests). Delete the line you do not want from your `~/.claude/CLAUDE.md`, or edit `plugins/starterkit/templates/global-claude.md` before installing.
+The block has three rules: verify before saying "done", never weaken tests, and challenge instead of agreeing (Claude does not take your proposals as given: it checks them against the code, docs or tests, looks for the simplest, cheapest solution, contradicts you with evidence when needed, and keeps answers short). Delete the line you do not want from your `~/.claude/CLAUDE.md`, or edit `plugins/starterkit/templates/global-claude.md` before installing.
 
 Set `CLAUDE_CONFIG_DIR` if your Claude config is not in `~/.claude`.
 
@@ -211,7 +211,7 @@ Kit minimale per Claude Code: poco contesto (le skill si caricano solo se le ric
 - Avvisi: per default un suono breve; per la voce in italiano metti in `~/.claude/settings.json`: `"env": { "STARTERKIT_NOTIFY": "voice", "STARTERKIT_NOTIFY_LANG": "it" }`. Serve Node.js nel PATH.
 - Difesa dal web: `setup-project` propone di default l'hook `guard-web.js` e i permessi di `web-defence.json`; la sandbox solo su macOS, Linux e WSL2.
 - Mod consigliata: [effort-guard](https://github.com/stefanochieli/claude-effort-guard).
-- Regole globali opzionali: `scripts/install-global.sh` (o `.ps1`), con backup. Skill fuori da Claude Code: `scripts/export-skills.sh`.
+- Regole globali opzionali: `scripts/install-global.sh` (o `.ps1`), con backup. Includono la regola di verifica critica: Claude non dà per buone le tue proposte, le verifica e cerca la soluzione più semplice e meno costosa, con risposte brevi (per Copilot è nel template `copilot-instructions.md`). Skill fuori da Claude Code: `scripts/export-skills.sh`.
 
 ## License
 
@@ -219,13 +219,13 @@ MIT
 
 ## GitHub Copilot
 
-`plugins/starterkit-copilot` does the same job for GitHub Copilot: `copilot-setup-project` proposes lean `.github/copilot-instructions.md` (plus `.instructions.md` files per stack, and a single source of truth with `CLAUDE.md`), and `copilot-audit-config` audits the Copilot files. Install in Copilot CLI:
+`plugins/starterkit-copilot` does the same job for GitHub Copilot: `copilot-setup-project` proposes lean `.github/copilot-instructions.md` (plus `.instructions.md` files per stack, and a single source of truth with `CLAUDE.md`), and `copilot-audit-config` audits the Copilot files, `copilot-deeper` rewrites a task before executing it, and the `verifier` agent runs the checks in a clean context. The `copilot-instructions.md` template carries the same challenge rule as the global block. Install in Copilot CLI:
 
 ```
 copilot plugin marketplace add stefanochieli/claude-starterkit
 copilot plugin install starterkit-copilot@claude-starterkit
 ```
 
-Then ask Copilot to use the `copilot-setup-project` skill. Hooks and the `verifier` agent are not ported. VS Code also reads `CLAUDE.md` and skills, so check the current VS Code docs for how to install plugins there (not verified here).
+Then ask Copilot to use the `copilot-setup-project` skill. The alert hooks are not ported (see `plugins/starterkit-copilot/README.md`). VS Code also reads `CLAUDE.md` and skills, so check the current VS Code docs for how to install plugins there (not verified here).
 
-*In italiano:* `plugins/starterkit-copilot` offre per GitHub Copilot le stesse cose: setup di `.github/copilot-instructions.md` (e `CLAUDE.md` se usi anche Claude Code) e audit della configurazione. Installazione con i due comandi `copilot plugin` qui sopra.
+*In italiano:* `plugins/starterkit-copilot` offre per GitHub Copilot le stesse cose: setup di `.github/copilot-instructions.md` (e `CLAUDE.md` se usi anche Claude Code), audit della configurazione, `copilot-deeper` e l'agente `verifier`. Non ci sono gli avvisi sonori. Installazione con i due comandi `copilot plugin` qui sopra.

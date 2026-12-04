@@ -7,7 +7,7 @@
     {
       "name": "starterkit-copilot",
       "source": "./plugins/starterkit-copilot",
-      "description": "Two skills for GitHub Copilot (copilot-setup-project, copilot-audit-config) that keep copilot-instructions.md and CLAUDE.md lean and verification-first."
+      "description": "GitHub Copilot counterpart of starterkit: skills copilot-setup-project, copilot-audit-config, copilot-deeper and a verifier agent, keeping copilot-instructions.md and CLAUDE.md lean and verification-first."
     }
   ]
 }

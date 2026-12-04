@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0
+
+- Challenge rule extended (global block and the Copilot `copilot-instructions.md` template): the assistant does not take your proposals as given, checks them against the code, docs or tests, looks for the simplest, cheapest solution and keeps answers short. Re-run `scripts/install-global.sh` (or `.ps1`) to update `~/.claude/CLAUDE.md`. `setup-project` adds it to the project CLAUDE.md only when the global block is missing.
+- `starterkit-copilot` 0.2.0, closer to parity with `starterkit`: new `copilot-deeper` skill and `verifier` agent (`agents/verifier.agent.md`); `copilot-setup-project` proposes the challenge rule. The alert hooks are still not ported (documented in the plugin README).
+
 ## 0.10.0
 
 - New plugin `plugins/starterkit-copilot` for GitHub Copilot (CLI and VS Code): skills `copilot-setup-project` (lean `.github/copilot-instructions.md`, optional `.instructions.md` files, one source of truth with `CLAUDE.md`/`AGENTS.md`) and `copilot-audit-config`, plus templates. Listed in `.github/plugin/marketplace.json`; the Claude marketplace is unchanged. The `starterkit` plugin itself is unchanged.
