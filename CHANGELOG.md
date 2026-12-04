@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0
 
 - New plugin `plugins/starterkit-copilot` for GitHub Copilot (CLI and VS Code): skills `copilot-setup-project` (lean `.github/copilot-instructions.md`, optional `.instructions.md` files, one source of truth with `CLAUDE.md`/`AGENTS.md`) and `copilot-audit-config`, plus templates. Listed in `.github/plugin/marketplace.json`; the Claude marketplace is unchanged. The `starterkit` plugin itself is unchanged.
 
