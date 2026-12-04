@@ -42,3 +42,29 @@ test('copilot skills keep their key instructions', () => {
   assert.match(audit, /bak-YYYYMMDD/);
   assert.match(audit, /Do NOT/);
 });
+
+test('copilot plugin mirrors the starterkit skills and verifier', () => {
+  for (const n of ['setup-project', 'audit-config', 'deeper']) {
+    assert.ok(fs.existsSync(path.join(ROOT, PLUGIN, 'skills', 'copilot-' + n, 'SKILL.md')), 'missing copilot-' + n);
+  }
+  const deeper = read(PLUGIN + '/skills/copilot-deeper/SKILL.md');
+  assert.match(deeper, /Do NOT execute the task/);
+  const verifier = read(PLUGIN + '/agents/verifier.agent.md');
+  const fm = verifier.match(/^---\n([\s\S]*?)\n---\n/)[1];
+  assert.match(fm, /^name: verifier$/m);
+  assert.match(fm, /^description: .+/m);
+  assert.doesNotMatch(fm.match(/^tools: .*$/m)[0], /edit/);
+  assert.match(verifier, /Never edit files/);
+});
+
+test('challenge rule is the same in the Claude global block and the Copilot template', () => {
+  const rule = (t) => t.split('\n').find((l) => l.startsWith('- Do not agree to please'));
+  const claude = rule(read('plugins/starterkit/templates/global-claude.md'));
+  const copilot = rule(read(PLUGIN + '/templates/copilot-instructions.md'));
+  for (const r of [claude, copilot]) {
+    assert.ok(r, 'challenge rule missing');
+    assert.match(r, /proposals as given/);
+    assert.match(r, /simplest, cheapest solution/);
+    assert.match(r, /Keep answers short/);
+  }
+});

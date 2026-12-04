@@ -1,7 +1,7 @@
 {
   "name": "starterkit-copilot",
-  "version": "0.1.0",
-  "description": "Verification-first, low-context setup for GitHub Copilot: per-project .github/copilot-instructions.md (and CLAUDE.md when you also use Claude Code), plus an audit of Copilot customization files.",
+  "version": "0.2.0",
+  "description": "Verification-first, low-context setup for GitHub Copilot: per-project .github/copilot-instructions.md (and CLAUDE.md when you also use Claude Code), an audit of Copilot customization files, a deeper-task skill and a verifier agent.",
   "author": {
     "name": "stefanochieli"
   },
