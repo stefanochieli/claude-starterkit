@@ -32,6 +32,15 @@ claude plugin install starterkit@claude-starterkit
 
 Inside a session you can also run `/plugin marketplace add stefanochieli/claude-starterkit` and then open `/plugin` to install it. Choose the **user** scope to have it in every project, or **project** scope to share it with your team through `.claude/settings.json`.
 
+**Turn on auto-update.** Third-party marketplaces like this one do not update by themselves. In a Claude Code session run `/plugin`, open the **Marketplaces** tab, select `claude-starterkit` and turn auto-update on. Otherwise update by hand, then restart the session:
+
+```bash
+claude plugin marketplace update claude-starterkit
+claude plugin update starterkit@claude-starterkit
+```
+
+Every release bumps the plugin `version`, which is what makes an update reach you. The global rules below are not part of the plugin: re-run the install script after an update that changes them.
+
 Try it without installing, from a local clone:
 
 ```bash
@@ -207,7 +216,7 @@ claude plugin marketplace remove claude-starterkit
 
 Kit minimale per Claude Code: poco contesto (le skill si caricano solo se le richiami), prove eseguibili invece di revisione dei diff, pulizia periodica della configurazione e avvisi sonori o vocali quando Claude ha finito o ha bisogno di te.
 
-- Installazione: `claude plugin marketplace add stefanochieli/claude-starterkit`, poi `claude plugin install starterkit@claude-starterkit`. Comandi: `/starterkit:deeper`, `/starterkit:setup-project`, `/starterkit:audit-config`.
+- Installazione: `claude plugin marketplace add stefanochieli/claude-starterkit`, poi `claude plugin install starterkit@claude-starterkit`. Subito dopo accendi l'aggiornamento automatico: `/plugin`, scheda **Marketplaces**, `claude-starterkit`, auto-update (per i marketplace di terze parti è spento di default). Comandi: `/starterkit:deeper`, `/starterkit:setup-project`, `/starterkit:audit-config`.
 - Avvisi: per default un suono breve; per la voce in italiano metti in `~/.claude/settings.json`: `"env": { "STARTERKIT_NOTIFY": "voice", "STARTERKIT_NOTIFY_LANG": "it" }`. Serve Node.js nel PATH.
 - Difesa dal web: `setup-project` propone di default l'hook `guard-web.js` e i permessi di `web-defence.json`; la sandbox solo su macOS, Linux e WSL2.
 - Mod consigliata: [effort-guard](https://github.com/stefanochieli/claude-effort-guard).
@@ -226,6 +235,6 @@ copilot plugin marketplace add stefanochieli/claude-starterkit
 copilot plugin install starterkit-copilot@claude-starterkit
 ```
 
-Then ask Copilot to use the `copilot-setup-project` skill. The alert hooks are not ported (see `plugins/starterkit-copilot/README.md`). VS Code also reads `CLAUDE.md` and skills, so check the current VS Code docs for how to install plugins there (not verified here).
+Then ask Copilot to use the `copilot-setup-project` skill. Each Copilot release is tagged `starterkit-copilot-v<version>` on merge to `main`, so it can be pinned. The alert hooks are not ported (see `plugins/starterkit-copilot/README.md`). VS Code also reads `CLAUDE.md` and skills, so check the current VS Code docs for how to install plugins there (not verified here).
 
 *In italiano:* `plugins/starterkit-copilot` offre per GitHub Copilot le stesse cose: setup di `.github/copilot-instructions.md` (e `CLAUDE.md` se usi anche Claude Code), audit della configurazione, `copilot-deeper` e l'agente `verifier`. Non ci sono gli avvisi sonori. Installazione con i due comandi `copilot plugin` qui sopra.

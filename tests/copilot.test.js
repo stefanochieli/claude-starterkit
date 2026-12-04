@@ -68,3 +68,9 @@ test('challenge rule is the same in the Claude global block and the Copilot temp
     assert.match(r, /Keep answers short/);
   }
 });
+
+test('tag-release workflow also tags the Copilot plugin version', () => {
+  const wf = read('.github/workflows/tag-release.yml');
+  assert.match(wf, /starterkit-copilot-v/);
+  assert.match(wf, /plugins\/starterkit-copilot\/\.github\/plugin\/plugin\.json/);
+});

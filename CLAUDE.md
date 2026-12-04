@@ -15,8 +15,8 @@ notify hooks (`scripts/notify.js`), optional templates. Plain Node 18+ / Markdow
 
 ## Conventions and traps
 - Release = bump `version` in `plugins/starterkit/.claude-plugin/plugin.json` AND add a `## <version>` heading
-  in `CHANGELOG.md` (`tests/repo.test.js` enforces it). Use `/release`. Tag `vX.Y.Z` comes from
-  `tag-release.yml` on merge to main; if it is still missing afterwards, create and push it yourself.
+  in `CHANGELOG.md` (`tests/repo.test.js` enforces it). Use `/release`. Tag `vX.Y.Z` (and `starterkit-copilot-vX.Y.Z`
+  for the Copilot plugin version) comes from `tag-release.yml` on merge to main; if it is still missing afterwards, create and push it yourself.
 - `main` is PR-only and needs the `checks` job. Renaming jobs in `checks.yml` breaks `repo.test.js` (ruleset sync).
 - Skills stay manual-only (`disable-model-invocation: true`) to keep always-on context tiny.
   Skill folder name = `name:` in its frontmatter; agent file name = `name:` (tested).
