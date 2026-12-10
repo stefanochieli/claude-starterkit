@@ -2,7 +2,7 @@ name: tag-release
 
 # Tags every release on main, once each if missing:
 #   v<version>                    from plugins/starterkit/.claude-plugin/plugin.json
-#   starterkit-copilot-v<version> from plugins/starterkit-copilot/.github/plugin/plugin.json
+#   starterkit-copilot-v<version> from plugins/starterkit-copilot/plugin.json
 #     (an immutable ref for the awesome-copilot listing)
 on:
   push:
@@ -28,4 +28,4 @@ jobs:
             echo "created $1"
           }
           tag "v$(node -p "require('./plugins/starterkit/.claude-plugin/plugin.json').version")"
-          tag "starterkit-copilot-v$(node -p "require('./plugins/starterkit-copilot/.github/plugin/plugin.json').version")"
+          tag "starterkit-copilot-v$(node -p "require('./plugins/starterkit-copilot/plugin.json').version")"
