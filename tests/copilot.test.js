@@ -14,9 +14,16 @@ test('copilot marketplace entry and manifest agree', () => {
   assert.equal(mp.name, 'claude-starterkit');
   assert.equal(mp.plugins.length, 1);
   assert.equal(mp.plugins[0].source, './' + PLUGIN);
-  const manifest = json(PLUGIN + '/.github/plugin/plugin.json');
+  const manifest = json(PLUGIN + '/plugin.json');
   assert.equal(manifest.name, mp.plugins[0].name);
   assert.match(manifest.name, /^[a-z0-9-]{1,64}$/);
+  // awesome-copilot intake "spec compliance" gate (Agent Plugins v1.0.0): plugin.json at the root,
+  // $schema set, only the spec's top-level fields.
+  assert.equal(manifest.$schema, 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json');
+  const allowed = ['$schema', 'name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'extensions'];
+  for (const k of Object.keys(manifest)) assert.ok(allowed.includes(k), 'field not in Agent Plugins v1.0.0: ' + k);
+  for (const k of Object.keys(manifest.author || {})) assert.ok(['name', 'email', 'url'].includes(k), 'author.' + k);
+  assert.ok(!fs.existsSync(path.join(ROOT, PLUGIN, '.github', 'plugin', 'plugin.json')), 'manifest must live only at the plugin root');
 });
 
 test('copilot skills: folder name equals name, only name and description in frontmatter', () => {
@@ -72,5 +79,5 @@ test('challenge rule is the same in the Claude global block and the Copilot temp
 test('tag-release workflow also tags the Copilot plugin version', () => {
   const wf = read('.github/workflows/tag-release.yml');
   assert.match(wf, /starterkit-copilot-v/);
-  assert.match(wf, /plugins\/starterkit-copilot\/\.github\/plugin\/plugin\.json/);
+  assert.match(wf, /plugins\/starterkit-copilot\/plugin\.json/);
 });

@@ -1,6 +1,7 @@
 {
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "starterkit-copilot",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Verification-first, low-context setup for GitHub Copilot: per-project .github/copilot-instructions.md (and CLAUDE.md when you also use Claude Code), an audit of Copilot customization files, a deeper-task skill and a verifier agent.",
   "author": {
     "name": "stefanochieli"

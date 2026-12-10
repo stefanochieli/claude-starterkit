@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1
+
+- `starterkit-copilot` 0.2.1: the manifest moves to `plugins/starterkit-copilot/plugin.json` (plugin root) and declares the Agent Plugins v1.0.0 `$schema`, as the awesome-copilot intake "spec compliance" gate requires. No change to skills or agent. `tag-release.yml` reads the new path.
+
 ## 0.11.0
 
 - Challenge rule extended (global block and the Copilot `copilot-instructions.md` template): the assistant does not take your proposals as given, checks them against the code, docs or tests, looks for the simplest, cheapest solution and keeps answers short. Re-run `scripts/install-global.sh` (or `.ps1`) to update `~/.claude/CLAUDE.md`. `setup-project` adds it to the project CLAUDE.md only when the global block is missing.
