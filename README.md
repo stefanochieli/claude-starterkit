@@ -235,6 +235,8 @@ copilot plugin marketplace add stefanochieli/claude-starterkit
 copilot plugin install starterkit-copilot@claude-starterkit
 ```
 
+The plugin is distributed from this repo's own marketplace (`.github/plugin/marketplace.json`); it is not listed in any external collection. It also ships `scripts/check-instructions.js`, a dependency-free check you can run by hand or in CI (`node plugins/starterkit-copilot/scripts/check-instructions.js .`): it fails on cited paths that do not exist, `npm run` scripts missing from `package.json` and `applyTo` globs that match nothing, and warns on bloated or duplicated instruction files.
+
 Then ask Copilot to use the `copilot-setup-project` skill. Each Copilot release is tagged `starterkit-copilot-v<version>` on merge to `main`, so it can be pinned. The alert hooks are not ported (see `plugins/starterkit-copilot/README.md`). VS Code also reads `CLAUDE.md` and skills, so check the current VS Code docs for how to install plugins there (not verified here).
 
-*In italiano:* `plugins/starterkit-copilot` offre per GitHub Copilot le stesse cose: setup di `.github/copilot-instructions.md` (e `CLAUDE.md` se usi anche Claude Code), audit della configurazione, `copilot-deeper` e l'agente `verifier`. Non ci sono gli avvisi sonori. Installazione con i due comandi `copilot plugin` qui sopra.
+*In italiano:* `plugins/starterkit-copilot` offre per GitHub Copilot le stesse cose: setup di `.github/copilot-instructions.md` (e `CLAUDE.md` se usi anche Claude Code), audit della configurazione, `copilot-deeper` e l'agente `verifier`. Non ci sono gli avvisi sonori. Installazione con i due comandi `copilot plugin` qui sopra, direttamente da questo repo. Include `scripts/check-instructions.js`, un controllo senza dipendenze (anche per la CI) che segnala percorsi inesistenti, script `npm run` mancanti e `applyTo` che non corrispondono a nessun file.

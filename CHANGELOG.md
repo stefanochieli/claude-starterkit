@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0
+
+- `starterkit-copilot` 0.3.0: new `scripts/check-instructions.js`, a dependency-free Node check for Copilot instruction files. It fails (exit 1) on paths cited in backticks that do not exist, `npm run` scripts missing from `package.json`, and `.instructions.md` files whose `applyTo` is missing or matches no file; it warns on always-on files over 60 lines, an `applyTo` that matches everything, identical lines across `copilot-instructions.md`, `AGENTS.md` and `CLAUDE.md`, and a missing `copilot-instructions.md`. `copilot-audit-config` runs it first when it is available. Tests in `tests/check-instructions.test.js`.
+- README: the Copilot plugin is documented as installed directly from this repo's marketplace (no listing in an external collection needed).
+
 ## 0.11.1
 
 - `starterkit-copilot` 0.2.1: the manifest moves to `plugins/starterkit-copilot/plugin.json` (plugin root) and declares the Agent Plugins v1.0.0 `$schema`, as the awesome-copilot intake "spec compliance" gate requires. No change to skills or agent. `tag-release.yml` reads the new path.
