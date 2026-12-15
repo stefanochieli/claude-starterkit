@@ -18,6 +18,7 @@ Audit the Copilot customization of this repository and my user-level Copilot fol
 
 - Repo: `.github/copilot-instructions.md`, `.github/instructions/`, `.github/prompts/`, `.github/skills/`, `.github/agents/`, `AGENTS.md`, `CLAUDE.md`, `.vscode/mcp.json`, `.mcp.json`.
 - User level, if readable: `~/.copilot/` (skills, instructions, agents) and `~/.claude/`. User-level folders do not roam with VS Code Settings Sync; say so if a profile differs.
+- If the plugin's `scripts/check-instructions.js` is available (it ships with `starterkit-copilot`; not with skills exported alone), run `node <path-to-plugin>/scripts/check-instructions.js .` first and use its output as evidence for A-D: missing paths, unknown `npm run` scripts, `applyTo` that matches nothing, duplicated lines. If you cannot run it, say so and check by hand.
 - Copilot has no usage log you can read: do not estimate consumption. If I paste a usage report, use it.
 
 ## 2. Look for waste
