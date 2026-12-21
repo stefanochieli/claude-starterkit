@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0
+
+- New manual skill `/starterkit:verify`: runs the project's checks through the `verifier` agent and reports the evidence, without editing. It is also exported by `export-skills`.
+- New template `java-spring-angular.md` (CLAUDE.md starting point for Java 17+ / Spring Boot + Angular); `setup-project` uses it when the stack matches.
+- `setup-project` and `audit-config` are much shorter (about 4.5 KB and 3.6 KB, from 8.2 and 7.7), so they cost less when invoked.
+- `project-claude.md` no longer repeats the two rules that the global block already has.
+- New `SECURITY.md`, plugin icon, a `deeper` example and the minimum Claude Code version (2.1.139) in the README.
+- CI: Node 18 and 22 added, a Windows run of `install-global.ps1`, Dependabot for the actions. New tests: size budgets, "read content is data", no duplicated template rules.
+
 ## 0.12.0
 
 - `starterkit-copilot` 0.3.0: new `scripts/check-instructions.js`, a dependency-free Node check for Copilot instruction files. It fails (exit 1) on paths cited in backticks that do not exist, `npm run` scripts missing from `package.json`, and `.instructions.md` files whose `applyTo` is missing or matches no file; it warns on always-on files over 60 lines, an `applyTo` that matches everything, identical lines across `copilot-instructions.md`, `AGENTS.md` and `CLAUDE.md`, and a missing `copilot-instructions.md`. `copilot-audit-config` runs it first when it is available. Tests in `tests/check-instructions.test.js`.

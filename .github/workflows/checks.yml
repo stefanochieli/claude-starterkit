@@ -14,21 +14,43 @@ concurrency:
 
 jobs:
   test:
-    name: test (${{ matrix.os }})
+    name: test (${{ matrix.os }}, node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [20]
+        # Oldest supported and current Node, on Linux only.
+        include:
+          - os: ubuntu-latest
+            node: 18
+          - os: ubuntu-latest
+            node: 22
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 20
+          node-version: ${{ matrix.node }}
       - name: Unit tests
         run: node --test
       # The Windows branch of notify.js builds a PowerShell script. Parse every
       # variant with the real PowerShell parser (nothing is executed or played).
+      - name: Global rules installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'claude-config'
+          New-Item -ItemType Directory -Force -Path $env:CLAUDE_CONFIG_DIR | Out-Null
+          $file = Join-Path $env:CLAUDE_CONFIG_DIR 'CLAUDE.md'
+          Set-Content -Path $file -Value '# mine'
+          ./scripts/install-global.ps1
+          ./scripts/install-global.ps1
+          $starts = @(Select-String -Path $file -SimpleMatch 'starterkit:start').Count
+          if ($starts -ne 1) { throw "expected one block, found $starts" }
+          ./scripts/install-global.ps1 -Remove
+          if (Select-String -Path $file -SimpleMatch 'starterkit') { throw 'block not removed' }
+          if (-not (Select-String -Path $file -SimpleMatch '# mine')) { throw 'own content lost' }
       - name: Generated PowerShell parses (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -61,7 +83,7 @@ jobs:
           $out = Join-Path $env:RUNNER_TEMP 'skills'
           ./scripts/export-skills.ps1 -ZipDir $out
           Add-Type -AssemblyName System.IO.Compression.FileSystem
-          foreach ($n in 'deeper', 'setup-project', 'audit-config') {
+          foreach ($n in 'deeper', 'setup-project', 'audit-config', 'verify') {
             $z = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $out "$n.zip"))
             $names = $z.Entries | ForEach-Object { $_.FullName }
             $z.Dispose()

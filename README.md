@@ -2,7 +2,7 @@
 
 A small, verification-first setup for Claude Code. It packages a few habits that work well with current models:
 
-- **Little context.** The skills are manual-only and their full text loads only when you invoke them. The always-on footprint is about 60 tokens per session (v0.3.0, measured as the difference in input tokens with and without the plugin): only the `verifier` description is listed to the model. `claude plugin details starterkit` shows ~217 because it also counts the manual skills. Hooks cost no context.
+- **Little context.** The skills are manual-only and their full text loads only when you invoke them. The always-on footprint is **62 tokens** per session (v0.13.0, Claude Code 2.1.354: input tokens with minus without the plugin, same result in three runs). Only the `verifier` description is listed to the model. `claude plugin details starterkit` shows ~260 because it also counts the manual skills. Hooks cost no context, and a test keeps the always-on text and the skill files under a size budget.
 - **Proof over diffs.** "Done" means an executable check passed, not that the agent said so.
 - **Periodic cleanup.** Configuration that models no longer need gets removed.
 - **Know when Claude needs you.** A voice or sound alert when Claude finishes, stops on an API error, asks for permission, or asks a question, so you can look away while it works.
@@ -14,10 +14,11 @@ A small, verification-first setup for Claude Code. It packages a few habits that
 | `deeper` skill | `/starterkit:deeper <task>` | Rewrites a task into a *deeper* (not bigger) version: what a senior would add, which raw sources to read, which tools to use, what proves it is right. Does not execute; waits for your OK. |
 | `setup-project` skill | `/starterkit:setup-project` | Analyzes the repo and proposes a lean CLAUDE.md, verification commands, and only the hooks, skills and subagents that earn their place. Approval required before any change. |
 | `audit-config` skill | `/starterkit:audit-config [report\|apply]` | Monthly audit of usage and user-level config: heavy subagents, unused MCP servers, stale skills, bloated CLAUDE.md. Builds on the output of `/doctor`, `/skill-doctor` and `/doctor prompt-audit` when you paste it. Report-only by default; backups and diffs before any change. |
+| `verify` skill | `/starterkit:verify [focus]` | Runs the project's checks through the `verifier` agent and reports PASS or FAIL with the evidence. Edits nothing. |
 | `verifier` subagent | delegated by Claude, or "use the verifier" | Clean-context checker. Runs the project's checks and looks for weakened tests. It has no edit tools, but `Bash` is not restricted, so "does not edit" is an instruction, not a guarantee. |
 | Alert hooks | automatic | Sound or voice alert on `Stop`, API errors (`StopFailure`), permission prompts, questions, and (optionally) idle. See [Alerts](#alerts-when-claude-finishes-or-needs-you). |
 | Export script | `scripts/export-skills.sh` / `.ps1` | Packages the skills for claude.ai (zip) and GitHub Copilot. See [Use the skills outside Claude Code](#use-the-skills-outside-claude-code). |
-| Templates | `plugins/starterkit/templates/` | Global and per-project CLAUDE.md skeletons an optional Stop-hook example (skips clean turns), and the web-defence `guard-web.js` hook with `web-defence.json` (none enabled by the plugin). |
+| Templates | `plugins/starterkit/templates/` | Global and per-project CLAUDE.md skeletons a Java/Spring Boot + Angular CLAUDE.md starting point, an optional Stop-hook example (skips clean turns), and the web-defence `guard-web.js` hook with `web-defence.json` (none enabled by the plugin). |
 
 The skills are stack-agnostic. `setup-project` works on any kind of project (backend, frontend, mobile, data, infrastructure, library, docs), single-module or monorepo: it detects build tool, test framework and conventions from the repository, takes the commands from what the repo and its CI already use, and says so when there are no tests instead of inventing commands.
 
@@ -38,6 +39,8 @@ Inside a session you can also run `/plugin marketplace add stefanochieli/claude-
 claude plugin marketplace update claude-starterkit
 claude plugin update starterkit@claude-starterkit
 ```
+
+Requires Claude Code **2.1.139** or later (the hooks use the `args` form added there).
 
 Every release bumps the plugin `version`, which is what makes an update reach you. The global rules below are not part of the plugin: re-run the install script after an update that changes them.
 
@@ -70,7 +73,7 @@ Set `CLAUDE_CONFIG_DIR` if your Claude config is not in `~/.claude`.
 
 ## Use the skills outside Claude Code
 
-The three skills are plain `SKILL.md` files, so they can also be used in claude.ai and in GitHub Copilot. You run the export script once from a clone of this repo, in any terminal (no Claude Code needed; it only needs `bash` plus `zip` or `python3`, or PowerShell on Windows):
+The four skills are plain `SKILL.md` files, so they can also be used in claude.ai and in GitHub Copilot. You run the export script once from a clone of this repo, in any terminal (no Claude Code needed; it only needs `bash` plus `zip` or `python3`, or PowerShell on Windows):
 
 ```bash
 git clone https://github.com/stefanochieli/claude-starterkit && cd claude-starterkit
@@ -130,7 +133,7 @@ Spoken messages exist in English and Italian (`MESSAGES` at the top of `notify.j
 
 ### Requirements
 
-- **Node.js on your PATH** (CI tests Node 20). The hooks run `node`.
+- **Node.js 18 or later on your PATH** (CI tests 18, 20 and 22). The hooks run `node`.
 - **Windows:** nothing else. Sounds and speech use the built-in `powershell.exe`, with console beeps (independent of your sound scheme) and `System.Speech`.
 - **macOS:** nothing else (`afplay`, `say`).
 - **Linux:** a sound player (`canberra-gtk-play`, `paplay` or `pw-play`) and, for voice, `spd-say`, `espeak-ng` or `espeak`. With none of them it tries the terminal bell (`/dev/tty`), which may not sound if the hook has no terminal. macOS and Windows have no bell fallback.
@@ -154,13 +157,24 @@ For an installed plugin the script is under `~/.claude/plugins/cache/claude-star
 
 Set `STARTERKIT_NOTIFY` to `off`, or disable the plugin with `/plugin` or `claude plugin disable starterkit`.
 
+## Example: `/starterkit:deeper`
+
+Excerpt from a real run of `/starterkit:deeper add pagination to the GET /orders endpoint of my Spring Boot service`, in an empty folder (the full answer also lists raw material, tools and evidence):
+
+> **What a professional would do unasked:** find out who calls `GET /orders` today (wrapping the array in a page object breaks them); sort by something unique, or rows repeat between pages; apply the ownership filter to both the data and the count query; watch for in-memory pagination when fetch-joining a collection.
+>
+> **Goal:** `GET /orders` returns bounded, stably ordered pages without silently breaking existing clients or exposing other users' orders.
+>
+> **Stop and ask me when:** the response shape would break a current client, or the clients are unknown; a schema migration is needed; offset versus cursor paging is not settled by the code.
+
 ## Suggested workflow
 
 1. In a repo, run `/starterkit:setup-project`, review the proposal, and remove anything excessive before approving.
 2. For a complex task, run `/starterkit:deeper <task>`, correct the rewritten task, then approve.
-3. Define "done" as a check the agent can run (for example an E2E test), and tell it not to modify that test.
-4. When Claude makes a repeatable mistake, ask it to add one line to the project's CLAUDE.md.
-5. Every ~30 days, run `/starterkit:audit-config`; apply only the changes you choose.
+3. Before accepting "done", run `/starterkit:verify`.
+4. Define "done" as a check the agent can run (for example an E2E test), and tell it not to modify that test.
+5. When Claude makes a repeatable mistake, ask it to add one line to the project's CLAUDE.md.
+6. Every ~30 days, run `/starterkit:audit-config`; apply only the changes you choose.
 
 ### Background
 
@@ -186,6 +200,8 @@ claude plugin install effort-guard@effort-guard --scope user
 ```
 
 ## Notes and limits
+
+- What runs, what gets written and how to report a problem: [SECURITY.md](SECURITY.md).
 
 - A plugin runs with your privileges. Read the files before installing; they are short and plain Markdown, JSON, JavaScript and shell.
 - `audit-config` depends on the usage data your Claude Code version exposes. If it cannot get a data point it says so instead of estimating.
@@ -216,7 +232,7 @@ claude plugin marketplace remove claude-starterkit
 
 Kit minimale per Claude Code: poco contesto (le skill si caricano solo se le richiami), prove eseguibili invece di revisione dei diff, pulizia periodica della configurazione e avvisi sonori o vocali quando Claude ha finito o ha bisogno di te.
 
-- Installazione: `claude plugin marketplace add stefanochieli/claude-starterkit`, poi `claude plugin install starterkit@claude-starterkit`. Subito dopo accendi l'aggiornamento automatico: `/plugin`, scheda **Marketplaces**, `claude-starterkit`, auto-update (per i marketplace di terze parti è spento di default). Comandi: `/starterkit:deeper`, `/starterkit:setup-project`, `/starterkit:audit-config`.
+- Installazione: `claude plugin marketplace add stefanochieli/claude-starterkit`, poi `claude plugin install starterkit@claude-starterkit`. Subito dopo accendi l'aggiornamento automatico: `/plugin`, scheda **Marketplaces**, `claude-starterkit`, auto-update (per i marketplace di terze parti è spento di default). Comandi: `/starterkit:deeper`, `/starterkit:setup-project`, `/starterkit:audit-config`, `/starterkit:verify` (lancia i controlli del progetto e riporta le prove, senza modificare nulla). Servono Claude Code 2.1.139 o successivo e Node 18 o successivo. In `templates/java-spring-angular.md` c'è una base di CLAUDE.md per Java/Spring Boot + Angular. Sicurezza: [SECURITY.md](SECURITY.md).
 - Avvisi: per default un suono breve; per la voce in italiano metti in `~/.claude/settings.json`: `"env": { "STARTERKIT_NOTIFY": "voice", "STARTERKIT_NOTIFY_LANG": "it" }`. Serve Node.js nel PATH.
 - Difesa dal web: `setup-project` propone di default l'hook `guard-web.js` e i permessi di `web-defence.json`; la sandbox solo su macOS, Linux e WSL2.
 - Mod consigliata: [effort-guard](https://github.com/stefanochieli/claude-effort-guard).

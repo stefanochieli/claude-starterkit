@@ -1,0 +1,7 @@
+# Keeps the SHA-pinned actions current. The Claude Code CLI version in checks.yml is bumped by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
