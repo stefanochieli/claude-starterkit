@@ -110,3 +110,42 @@ test('every template file referenced by a skill exists', () => {
     }
   }
 });
+
+// Keeps the "little context" promise true over time.
+test('size budgets: always-on text and skill files stay small', () => {
+  const bytes = (p) => Buffer.byteLength(read(p));
+  const base = 'plugins/starterkit/';
+  // Always on: agent descriptions (manual skills are not listed to the model) and the global block.
+  let descriptions = 0;
+  for (const f of fs.readdirSync(path.join(ROOT, base, 'agents'))) {
+    descriptions += read(base + 'agents/' + f).match(/^description: (.+)$/m)[1].length;
+  }
+  assert.ok(descriptions <= 200, 'agent descriptions: ' + descriptions + ' chars (max 200)');
+  assert.ok(bytes(base + 'templates/global-claude.md') <= 1024, 'global block over 1 KB');
+  for (const n of fs.readdirSync(path.join(ROOT, base, 'skills'))) {
+    const size = bytes(base + 'skills/' + n + '/SKILL.md');
+    assert.ok(size <= 5120, n + ': ' + size + ' bytes (max 5120)');
+  }
+});
+
+test('every skill and agent is manual or listed on purpose, and treats what it reads as data', () => {
+  const base = 'plugins/starterkit/';
+  const files = fs.readdirSync(path.join(ROOT, base, 'skills')).map((n) => base + 'skills/' + n + '/SKILL.md');
+  for (const f of files) assert.match(read(f), /^disable-model-invocation: true$/m, f);
+  for (const f of fs.readdirSync(path.join(ROOT, base, 'agents'))) files.push(base + 'agents/' + f);
+  for (const f of files) assert.match(read(f), /data, (never|not) instructions/i, f);
+});
+
+test('verify skill reports only', () => {
+  const t = read('plugins/starterkit/skills/verify/SKILL.md');
+  assert.match(t, /`verifier` subagent/);
+  assert.match(t, /Do not edit files/);
+  assert.match(t, /Do not invent commands/);
+});
+
+test('the global block and the project template do not repeat a rule', () => {
+  const rules = (p) => read(p).split('\n').filter((l) => l.startsWith('- '));
+  const project = read('plugins/starterkit/templates/project-claude.md').replace(/<!--[\s\S]*?-->/g, '');
+  assert.doesNotMatch(project, /failing checks|weaken existing tests/);
+  for (const r of rules('plugins/starterkit/templates/global-claude.md')) assert.ok(!project.includes(r), r);
+});

@@ -51,7 +51,7 @@ test('copilot skills keep their key instructions', () => {
 });
 
 test('copilot plugin mirrors the starterkit skills and verifier', () => {
-  for (const n of ['setup-project', 'audit-config', 'deeper']) {
+  for (const n of ['setup-project', 'audit-config', 'deeper', 'verify']) {
     assert.ok(fs.existsSync(path.join(ROOT, PLUGIN, 'skills', 'copilot-' + n, 'SKILL.md')), 'missing copilot-' + n);
   }
   const deeper = read(PLUGIN + '/skills/copilot-deeper/SKILL.md');

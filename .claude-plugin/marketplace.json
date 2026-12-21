@@ -8,7 +8,7 @@
     {
       "name": "starterkit",
       "source": "./plugins/starterkit",
-      "description": "Three manual skills (deeper, setup-project, audit-config), a verifier subagent, and voice/sound alerts for when Claude finishes or needs you. Small always-on footprint; skill text loads only when invoked."
+      "description": "Four manual skills (deeper, setup-project, audit-config, verify), a verifier subagent, and voice/sound alerts for when Claude finishes or needs you. Small always-on footprint; skill text loads only when invoked."
     }
   ]
 }

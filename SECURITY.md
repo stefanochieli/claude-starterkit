@@ -1,0 +1,25 @@
+# Security
+
+What the `starterkit` plugin and the scripts in this repository do on your machine.
+
+## What runs by itself
+
+Only the alert hooks (`plugins/starterkit/scripts/notify.js`). The script:
+
+- makes no network request and reads no file of your project;
+- runs your system's sound and speech programs (`powershell.exe`, `afplay`, `say`, `spd-say`, `espeak`, ...) without a shell;
+- writes a timestamp file in a private per-user folder under the temporary directory (to collapse duplicate alerts), and may write a bell to `/dev/tty` on Linux.
+
+Skills and the `verifier` agent run only when invoked. `audit-config` runs `scripts/check-instructions.js`, which only reads files of the projects you name. The `verifier` has no edit tools, but `Bash` is not restricted, and verification runs your project's build and test scripts: do not use it on a repository you do not trust.
+
+## What writes to your configuration
+
+- `scripts/install-global.sh` / `.ps1`: one marked block in `CLAUDE.md` under `CLAUDE_CONFIG_DIR` (default `~/.claude`), with a backup; `--remove` / `-Remove` takes it out.
+- `scripts/export-skills.sh` / `.ps1`: copies or zips the skills to the folders you name.
+- `setup-project` and `audit-config` propose changes and wait for your OK. This is an instruction to the model, not a sandbox: your permission settings are what enforces it.
+
+The templates (`guard-web.js`, `web-defence.json`) are not enabled by the plugin. `guard-web.js` reduces risk but is not a security boundary: it fails open and matches text patterns.
+
+## Reporting a problem
+
+Use GitHub's "Report a vulnerability" (Security tab) if it is enabled on this repository; otherwise open an issue without exploit details and ask for a private channel.
