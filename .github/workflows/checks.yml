@@ -115,7 +115,7 @@ jobs:
           bash -n scripts/export-skills.sh
       - name: Claude Code plugin validation
         run: |
-          npm install --global @anthropic-ai/claude-code@2.1.318
+          npm install --global @anthropic-ai/claude-code@2.1.354
           claude plugin validate .
           claude plugin validate plugins/starterkit
 

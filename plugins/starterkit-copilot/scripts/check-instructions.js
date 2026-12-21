@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 'use strict';
-// Deterministic lint of Copilot instruction files. No dependencies, Node 18+.
-// Usage: node check-instructions.js [repoDir] [--json]
+// Deterministic lint of instruction files (Copilot and Claude Code). No dependencies, Node 18+.
+// Usage: node check-instructions.js [repoDir] [--json] [--claude]
+// --claude: do not warn about a missing copilot-instructions.md.
+// The same file ships in plugins/starterkit/scripts/ (a test keeps the two copies identical).
 // Exit code: 1 if any error, 0 otherwise (warnings do not fail).
 const fs = require('node:fs');
 const path = require('node:path');
@@ -67,7 +69,7 @@ function stripFrontmatter(text) {
   return text.replace(/^---\n[\s\S]*?\n---\n/, '');
 }
 
-function check(root) {
+function check(root, { claude = false } = {}) {
   const findings = [];
   const add = (level, file, msg) => findings.push({ level, file, msg });
   const files = walk(root);
@@ -75,7 +77,7 @@ function check(root) {
   const dirSet = new Set(files.flatMap((f) => { const p = f.split('/'); return p.slice(0, -1).map((_, i) => p.slice(0, i + 1).join('/')); }));
 
   const instr = files.filter((f) => f === '.github/copilot-instructions.md' || /^\.github\/instructions\/.+\.instructions\.md$/.test(f) || f === 'AGENTS.md' || f === 'CLAUDE.md');
-  if (!instr.includes('.github/copilot-instructions.md')) add('warn', '.github/copilot-instructions.md', 'missing: Copilot has no repo-wide instructions');
+  if (!claude && !instr.includes('.github/copilot-instructions.md')) add('warn', '.github/copilot-instructions.md', 'missing: Copilot has no repo-wide instructions');
 
   let pkgScripts = null;
   if (fileSet.has('package.json')) {
@@ -134,7 +136,7 @@ function check(root) {
 function main(argv) {
   const json = argv.includes('--json');
   const dir = path.resolve(argv.find((a) => !a.startsWith('--')) || '.');
-  const findings = check(dir);
+  const findings = check(dir, { claude: argv.includes('--claude') });
   if (json) console.log(JSON.stringify(findings, null, 2));
   else if (!findings.length) console.log('check-instructions: no problems found');
   else for (const f of findings) console.log(`${f.level.toUpperCase()} ${f.file}: ${f.msg}`);

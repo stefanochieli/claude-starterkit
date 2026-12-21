@@ -7,7 +7,9 @@
 - `setup-project` and `audit-config` are much shorter (about 4.5 KB and 3.6 KB, from 8.2 and 7.7), so they cost less when invoked.
 - `project-claude.md` no longer repeats the two rules that the global block already has.
 - New `SECURITY.md`, plugin icon, a `deeper` example and the minimum Claude Code version (2.1.139) in the README.
-- CI: Node 18 and 22 added, a Windows run of `install-global.ps1`, Dependabot for the actions. New tests: size budgets, "read content is data", no duplicated template rules.
+- `audit-config` runs `check-instructions.js` on the projects you name: paths and `npm run` scripts cited in CLAUDE.md that do not exist.
+- `starterkit-copilot` 0.4.0: new `copilot-verify` skill; `check-instructions.js` accepts `--claude`.
+- CI: Claude Code CLI 2.1.354, Node 18 and 22 added, a Windows run of `install-global.ps1`, Dependabot for the actions. New tests: size budgets, "read content is data", no duplicated template rules.
 
 ## 0.12.0
 

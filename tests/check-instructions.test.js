@@ -69,3 +69,14 @@ test('this repository passes its own check', () => {
   const r = spawnSync(process.execPath, [SCRIPT, path.join(__dirname, '..')], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout);
 });
+
+test('the starterkit copy is identical and --claude skips the Copilot-only warning', () => {
+  const read = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+  const copy = path.join(__dirname, '..', 'plugins', 'starterkit', 'scripts', 'check-instructions.js');
+  assert.equal(read(copy), read(SCRIPT));
+  const dir = repo({ 'CLAUDE.md': 'Code is in `src/gone.ts`.\n' });
+  const r = spawnSync(process.execPath, [copy, dir, '--claude'], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /src\/gone\.ts/);
+  assert.doesNotMatch(r.stdout, /copilot-instructions/);
+});

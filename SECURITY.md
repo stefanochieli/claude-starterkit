@@ -10,7 +10,7 @@ Only the alert hooks (`plugins/starterkit/scripts/notify.js`). The script:
 - runs your system's sound and speech programs (`powershell.exe`, `afplay`, `say`, `spd-say`, `espeak`, ...) without a shell;
 - writes a timestamp file in a private per-user folder under the temporary directory (to collapse duplicate alerts), and may write a bell to `/dev/tty` on Linux.
 
-Skills and the `verifier` agent run only when invoked. The `verifier` has no edit tools, but `Bash` is not restricted, and verification runs your project's build and test scripts: do not use it on a repository you do not trust.
+Skills and the `verifier` agent run only when invoked. `audit-config` runs `scripts/check-instructions.js`, which only reads files of the projects you name. The `verifier` has no edit tools, but `Bash` is not restricted, and verification runs your project's build and test scripts: do not use it on a repository you do not trust.
 
 ## What writes to your configuration
 

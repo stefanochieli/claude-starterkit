@@ -21,6 +21,7 @@ Mode: $ARGUMENTS (empty means "report": no changes). Answer in the language I wr
 - Usage of the last 30 days (default): you cannot run `/usage`, so read the transcripts under `~/.claude/projects/` or ask me to paste it.
 - You cannot run the built-in checkups either: ask me to run what my version has and paste it (`/doctor`, `/skill-doctor`, `/doctor prompt-audit`), then build on it. If I skip them, list that under "could not verify".
 - Read `~/.claude/`: `settings.json`, `CLAUDE.md`, `commands/`, `skills/`, `agents/`, plus MCP servers, hooks and plugins. Project files only for projects I name.
+- For each project I name, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-instructions.js" <dir> --claude` (read-only): it lists paths and `npm run` scripts cited in CLAUDE.md that do not exist. Use it as evidence for C and D, and check each hit before proposing a fix.
 
 ## 2. Look for waste
 
