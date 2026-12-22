@@ -25,10 +25,15 @@ $content = ''
 if (Test-Path $dest) {
   $old = [System.IO.File]::ReadAllText($dest)
   # Marker names include the project's earlier names (proofkit, lean-kit).
-  $starts = [regex]::Matches($old, '(?m)^<!-- (?:starterkit|proofkit|lean-kit):start -->\r?$').Count
-  $ends   = [regex]::Matches($old, '(?m)^<!-- (?:starterkit|proofkit|lean-kit):end -->\r?$').Count
-  if ($starts -ne $ends) {
-    Write-Error "Unbalanced starterkit markers in $dest ($starts start, $ends end). Fix it by hand; nothing was changed."
+  # Every start needs its own end after it, otherwise dropping "the block" would eat other text.
+  $open = $false
+  $bad = $false
+  foreach ($m in [regex]::Matches($old, '(?m)^<!-- (?:starterkit|proofkit|lean-kit):(start|end) -->\r?$')) {
+    if (($m.Groups[1].Value -eq 'start') -eq $open) { $bad = $true }
+    $open = -not $open
+  }
+  if ($bad -or $open) {
+    Write-Error "Unbalanced starterkit markers in $dest. Fix it by hand; nothing was changed."
     exit 1
   }
   $content = [regex]::Replace($old, '(?s)<!-- (?:starterkit|proofkit|lean-kit):start -->.*?<!-- (?:starterkit|proofkit|lean-kit):end -->\r?\n?', '')

@@ -29,15 +29,14 @@ TMP="$(mktemp)"
 trap 'rm -f "$TMP"' EXIT
 
 if [ -f "$DEST" ]; then
-  # Marker names include the project's earlier names (proofkit, lean-kit).
-  STARTS="$(grep -cE '^<!-- (starterkit|proofkit|lean-kit):start -->$' "$DEST" || true)"
-  ENDS="$(grep -cE '^<!-- (starterkit|proofkit|lean-kit):end -->$' "$DEST" || true)"
-  if [ "$STARTS" -ne "$ENDS" ]; then
-    echo "Unbalanced starterkit markers in $DEST ($STARTS start, $ENDS end). Fix it by hand; nothing was changed." >&2
+  # Marker names include the project's earlier names (proofkit, lean-kit). Lines may end in CRLF.
+  # Every start needs its own end after it, otherwise dropping "the block" would eat other text.
+  if ! awk '/^<!-- (starterkit|proofkit|lean-kit):start -->\r?$/{if(open){bad=1} open=1} /^<!-- (starterkit|proofkit|lean-kit):end -->\r?$/{if(!open){bad=1} open=0} END{exit (bad||open)}' "$DEST"; then
+    echo "Unbalanced starterkit markers in $DEST. Fix it by hand; nothing was changed." >&2
     exit 1
   fi
   # Drop the old block, then trailing blank lines, so re-runs do not accumulate blanks.
-  awk '/^<!-- (starterkit|proofkit|lean-kit):start -->$/{skip=1;next} /^<!-- (starterkit|proofkit|lean-kit):end -->$/{skip=0;next} !skip{l[++n]=$0} END{while(n>0&&l[n]=="")n--; for(i=1;i<=n;i++)print l[i]}' "$DEST" > "$TMP"
+  awk '/^<!-- (starterkit|proofkit|lean-kit):start -->\r?$/{skip=1;next} /^<!-- (starterkit|proofkit|lean-kit):end -->\r?$/{skip=0;next} !skip{l[++n]=$0} END{while(n>0&&(l[n]==""||l[n]=="\r"))n--; for(i=1;i<=n;i++)print l[i]}' "$DEST" > "$TMP"
 fi
 
 if [ "$REMOVE" -eq 0 ]; then

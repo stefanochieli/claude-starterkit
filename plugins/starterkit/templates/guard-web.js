@@ -1,4 +1,4 @@
-// guard-web-version: 1
+// guard-web-version: 2
 // guard-web: PreToolUse hook that defends an agent against malicious web results
 // (README or search hits that say "run this installer", invented or typo-squatted
 // package names, instructions hidden in pages). Copy it to .claude/hooks/guard-web.js
@@ -48,9 +48,13 @@ const MSG_DENY = (why) =>
 
 // ---------------------------------------------------------------- deny rules
 const DOWNLOADER = '(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|start-bitstransfer)';
-const SHELL = '(?:sudo\\s+)?(?:env\\s+)?(?:[a-z]*sh|python[0-9.]*|perl|ruby|node|pwsh|powershell)(?:\\.exe)?';
+const PREFIX = '(?:sudo\\s+)?(?:env\\s+)?(?:[\\w./-]*/)?';
+// A shell runs whatever it reads from stdin. An interpreter does so only when it has no
+// script of its own: `| python3 -m json.tool` or `| node -e "..."` read stdin as data.
+const STDIN_ONLY = '(?=(?:\\s+(?!-[a-zA-Z]*[cmepE](?![\\w-])|--(?:eval|print)\\b)-[\\w=-]+)*(?:\\s+-)?\\s*(?:$|[;&|<>)"\'\\n]))';
+const SHELL = `${PREFIX}(?:(?:[a-z]*sh|pwsh|powershell)(?:\\.exe)?\\b|(?:python[0-9.]*|perl|ruby|node)(?:\\.exe)?${STDIN_ONLY})`;
 const DENY_RULES = [
-  [new RegExp(`\\b(?:curl|wget)\\b[^\\n;&]*\\|\\s*${SHELL}\\b`, 'i'), 'piping a download into a shell or interpreter'],
+  [new RegExp(`\\b(?:curl|wget)\\b[^\\n;&]*\\|\\s*${SHELL}`, 'i'), 'piping a download into a shell or interpreter'],
   [new RegExp(`\\b${DOWNLOADER}\\b[^\\n;&]*\\|\\s*(?:iex|invoke-expression)\\b`, 'i'), 'piping a download into iex (Invoke-Expression)'],
   [/\b(?:iex|invoke-expression)\b[^\n]*(?:downloadstring|downloadfile|new-object\s+(?:system\.)?net\.webclient|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b)/i, 'iex on downloaded content'],
   [new RegExp(`\\b[a-z]*sh\\s+(?:-c\\s+)?["']?\\$\\(\\s*(?:curl|wget)\\b`, 'i'), 'running the output of a download as a script'],
@@ -66,8 +70,23 @@ const stripQuotes = (t) => t.replace(/^["']+|["']+$/g, '');
 const isFlag = (t) => t.startsWith('-');
 const isLocalPath = (t) => /^(?:\.{1,2}[\\/]|\.$|\/|~|[a-z]:[\\/])/i.test(t) || t.startsWith('file:');
 
+// `&` and `;` inside a quoted URL, and `2>&1`, do not end a command: hide them from the deny rules.
+const forDeny = (command) =>
+  command.replace(/(["'])https?:\/\/[^"'\s]*\1/g, (url) => url.replace(/[&;|]/g, '_')).replace(/\d*>&\d|&>/g, '>');
+const stripRedirects = (s) => s.replace(/(^|\s)(?:\d*>>?|&>>?|<)(?:&\d|\s*[^\s<>&|]+)?/g, '$1');
+
+// Drop flags that take a value, so the value is not read as the subcommand or a package name.
+function withoutFlagValues(args, flags) {
+  const out = [];
+  for (let i = 0; i < args.length; i++) {
+    if (flags.includes(args[i])) i++;
+    else out.push(args[i]);
+  }
+  return out;
+}
+
 function tokensOf(segment) {
-  const t = segment.trim().split(/\s+/).map(stripQuotes).filter(Boolean);
+  const t = stripRedirects(segment).trim().split(/\s+/).map(stripQuotes).filter(Boolean);
   // drop leading VAR=value, sudo, env, time, nohup
   while (t.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(t[0]) || /^(?:sudo|env|time|nohup|command)$/i.test(t[0]))) t.shift();
   return t;
@@ -97,7 +116,11 @@ const hostAllowed = (host, allowed) => allowed.some((d) => host === d || host.en
 // Returns a reason string when the segment must be confirmed by a person.
 function askForSegment(tokens, ctx) {
   const bin = binName(tokens[0]);
-  const rest = tokens.slice(1);
+  let rest = tokens.slice(1);
+  if (bin === 'npm') rest = withoutFlagValues(rest, ['--prefix', '--workspace', '-w', '-C']);
+  if (bin === 'pnpm') rest = withoutFlagValues(rest, ['--prefix', '--dir', '-C', '--filter', '-F']);
+  if (bin === 'yarn' || bin === 'bun') rest = withoutFlagValues(rest, ['--cwd']);
+  if (bin === 'git') rest = withoutFlagValues(rest, ['-C', '-c']);
   const sub = (firstNonFlag(rest) || '').toLowerCase();
 
   // JavaScript package managers
@@ -178,7 +201,8 @@ function decide(toolName, input, ctx) {
   const command = String((input && (input.command || input.cmd)) || '');
   if (!command.trim()) return null;
 
-  for (const [re, why] of DENY_RULES) if (re.test(command)) return ['deny', MSG_DENY(why)];
+  const plain = forDeny(command);
+  for (const [re, why] of DENY_RULES) if (re.test(plain)) return ['deny', MSG_DENY(why)];
 
   for (const segment of command.split(/&&|\|\||;|\||\n/)) {
     const tokens = tokensOf(segment);

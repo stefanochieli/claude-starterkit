@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -z \"$(git status --porcelain)\" ] && exit 0; REPLACE_WITH_YOUR_FAST_VERIFICATION_COMMAND"
+            "command": "[ -z \"$(git status --porcelain)\" ] && exit 0; ( REPLACE_WITH_YOUR_FAST_VERIFICATION_COMMAND ) >&2 || { echo 'Verification failed: rerun REPLACE_WITH_YOUR_FAST_VERIFICATION_COMMAND' >&2; exit 2; }"
           }
         ]
       }
