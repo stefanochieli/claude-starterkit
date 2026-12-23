@@ -1,12 +1,13 @@
 {
   "name": "starterkit",
-  "version": "0.13.1",
-  "description": "Verification-first, low-context setup for Claude Code: deeper task prompts, per-project configuration, periodic config audit, a verifier subagent, and voice/sound alerts when Claude finishes or needs you.",
+  "version": "0.13.2",
+  "description": "Verification-first, low-context setup for Claude Code: deeper task prompts, per-project configuration, periodic config audit, a verifier subagent, terminal titles that name the project, and voice/sound alerts when Claude finishes or needs you.",
   "author": {
     "name": "stefanochieli"
   },
   "homepage": "https://github.com/stefanochieli/claude-starterkit",
   "repository": "https://github.com/stefanochieli/claude-starterkit",
   "license": "MIT",
+  "hooks": "./hooks/title.json",
   "keywords": ["claude-code", "claude-md", "verification", "testing", "audit", "notifications", "hooks"]
 }
