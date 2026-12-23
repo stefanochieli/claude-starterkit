@@ -93,6 +93,20 @@ test('never prints environment values and reports broken settings', (t) => {
   assert.equal(run().json.settings.valid, false);
 });
 
+test('masks credentials inside allow rules and keeps the rest', (t) => {
+  const { write, run } = setup(t);
+  write('settings.json', { permissions: { allow: [
+    'Bash(curl -H "Authorization: Bearer abc123secret" https://example.com)',
+    'Bash(git clone https://me:abc123secret@example.com/r.git)',
+    'Bash(API_KEY=abc123secret npm test)',
+    'Bash(gh auth login --with-token ghp_abc123secretabc123)',
+    'Bash(git branch*)',
+  ] } });
+  const r = run();
+  assert.doesNotMatch(r.stdout, /abc123secret/);
+  assert.equal(r.json.settings.allow[4], 'Bash(git branch*)');
+});
+
 test('rejects a bad number of days', (t) => {
   assert.equal(setup(t).run('soon').status, 2);
 });

@@ -30,6 +30,12 @@ const list = (dir) => {
 };
 const obj = (v) => (v && typeof v === 'object' ? v : {});
 const compareVersions = (a, b) => String(a).localeCompare(String(b), 'en', { numeric: true });
+// Permission rules are free text: a command approved with "always allow" can carry a token.
+const redact = (rule) => String(rule)
+  .replace(/(:\/\/)[^/\s:@]+:[^/\s@]+@/g, '$1***@')
+  .replace(/\b(gh[pousr]_|github_pat_|sk-|xox[abposr]-|AKIA)[\w-]{8,}/g, '***')
+  .replace(/\b(bearer|basic)\s+[^\s"')*]+/gi, '$1 ***')
+  .replace(/((?:token|secret|passw(?:or)?d|api[_-]?key)["']?(?:\s*[=:]\s*|\s+)["']?)[^\s"')*:]+/gi, '$1***');
 const median = (a) => (a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : null);
 
 function globalClaudeMd(dir, template) {
@@ -232,7 +238,7 @@ async function collect(days) {
       effortLevel: settings.effortLevel ?? 'default',
       model: settings.model ?? 'default',
       defaultMode: obj(settings.permissions).defaultMode ?? 'default',
-      allow: obj(settings.permissions).allow || [],
+      allow: (obj(settings.permissions).allow || []).map(redact),
       connectorsOff: settings.disableClaudeAiConnectors === true,
       deniedMcpServers: (settings.deniedMcpServers || []).map((s) => s.serverName || '(by url or command)'),
       missingPluginDirs: pluginDirs.filter((p) => !fs.existsSync(p)).length,
