@@ -7,6 +7,10 @@
 - Fix: the `argument-hint` of `audit-config` was invalid YAML, so `claude plugin validate` failed and the skill could lose its frontmatter, manual-only flag included. Hints in brackets are now quoted, and tested.
 - README: auto-update can be turned on from `settings.json`; how to avoid an old local copy hiding the one synced from claude.ai.
 
+## 0.13.2
+
+- Each terminal now names its project: a `SessionStart` hook (`scripts/title.js`) sets the session name, and so the tab or window title, to the project folder name. Customize it with `STARTERKIT_TITLE` (`{project}` is the folder name; `off` keeps Claude Code's topic title). A name you set with `/rename` or `--name` is left alone.
+
 ## 0.13.1
 
 - `install-global.sh` is executable, so `./scripts/install-global.sh` from the README works. A `CLAUDE.md` with CRLF line endings no longer gets a second block, and markers in the wrong order stop the script (`.sh` and `.ps1`) instead of risking your text.

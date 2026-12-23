@@ -5,6 +5,7 @@ A small, verification-first setup for Claude Code. It packages a few habits that
 - **Little context.** The skills are manual-only and their full text loads only when you invoke them. The always-on footprint is **62 tokens** per session (v0.13.0, Claude Code 2.1.354: input tokens with minus without the plugin, same result in three runs). Only the `verifier` description is listed to the model. `claude plugin details starterkit` shows ~260 because it also counts the manual skills. Hooks cost no context, and a test keeps the always-on text and the skill files under a size budget.
 - **Proof over diffs.** "Done" means an executable check passed, not that the agent said so.
 - **Periodic cleanup.** Configuration that models no longer need gets removed.
+- **Know which project you are in.** Every terminal is titled with its project folder.
 - **Know when Claude needs you.** A voice or sound alert when Claude finishes, stops on an API error, asks for permission, or asks a question, so you can look away while it works.
 
 ## What is inside
@@ -17,6 +18,7 @@ A small, verification-first setup for Claude Code. It packages a few habits that
 | `audit-config` skill | `/starterkit:audit-config [report\|apply]` | Deeper audit of usage and user-level config: heavy subagents, unused MCP servers, stale skills, bloated CLAUDE.md. Builds on the output of `/doctor`, `/skill-doctor` and `/doctor prompt-audit` when you paste it. For projects you name, it also lists paths and scripts cited in CLAUDE.md that no longer exist. Report-only by default; backups and diffs before any change. |
 | `verify` skill | `/starterkit:verify [focus]` | Runs the project's checks through the `verifier` agent and reports PASS or FAIL with the evidence. Edits nothing. |
 | `verifier` subagent | delegated by Claude, or "use the verifier" | Clean-context checker. Runs the project's checks and looks for weakened tests. It has no edit tools, but `Bash` is not restricted, so "does not edit" is an instruction, not a guarantee. |
+| Title hook | automatic | Titles each terminal with the project folder name. See [Terminal titles](#terminal-titles). |
 | Alert hooks | automatic | Sound or voice alert on `Stop`, API errors (`StopFailure`), permission prompts, questions, and (optionally) idle. See [Alerts](#alerts-when-claude-finishes-or-needs-you). |
 | Export script | `scripts/export-skills.sh` / `.ps1` | Packages the skills for claude.ai (zip) and GitHub Copilot. See [Use the skills outside Claude Code](#use-the-skills-outside-claude-code). |
 | Templates | `plugins/starterkit/templates/` | Global and per-project CLAUDE.md skeletons, a Java/Spring Boot + Angular CLAUDE.md starting point, an optional Stop-hook example (skips clean turns), and the web-defence `guard-web.js` hook with `web-defence.json` (none enabled by the plugin). |
@@ -108,6 +110,28 @@ git clone https://github.com/stefanochieli/claude-starterkit && cd claude-starte
 - The export keeps only `name` and `description` in the frontmatter, turns the Claude Code `$ARGUMENTS` placeholder into "what I wrote in my message", and adds a note that the skill was written for Claude Code. Because `disable-model-invocation` is dropped, the exported skills can trigger on their own from the description.
 - **Only in Claude Code:** `checkup` (it needs the plugin's script), the alert hooks, the `verifier` subagent and `/starterkit:` commands. `deeper` works anywhere. `setup-project` and `audit-config` are written around Claude Code (`CLAUDE.md`, `.claude/`, `/doctor`, `/effort`), and they need a place that can read your files: in claude.ai they can only work on what you paste or attach.
 - Re-running the script is safe: a Copilot `SKILL.md` that you changed is saved as `SKILL.md.bak-<date>` first.
+
+## Terminal titles
+
+With several terminals open, each one should say which project it is. When a session starts or resumes, `scripts/title.js` names it after the project folder, and Claude Code shows that name in the tab or window title, on the prompt bar and in `/resume`. It works with a user-scope install in every project, with nothing to configure.
+
+To customize it, set `STARTERKIT_TITLE` in the `env` block of the project's `.claude/settings.local.json` (personal) or `.claude/settings.json` (shared):
+
+```json
+{
+  "env": {
+    "STARTERKIT_TITLE": "🟢 {project} (backend)"
+  }
+}
+```
+
+`{project}` is replaced with the folder name; without it the value is used as it is. In `~/.claude/settings.json` the same variable applies one pattern to every project. `off` restores Claude Code's own title.
+
+- The fixed name **replaces the title that Claude Code generates from the conversation topic**. Set `off` if you prefer that one.
+- A session you named with `/rename` or `claude --name` keeps your name.
+- `/color <name>` colors the prompt bar of the current session; Claude Code has no setting to do it per project. Emoji may show without color in the classic Windows console title bar.
+- Nothing changes if `CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1` or `"terminalTitleFromRename": false` is set.
+- Your status line is not touched.
 
 ## Alerts when Claude finishes or needs you
 
@@ -249,6 +273,7 @@ claude plugin marketplace remove claude-starterkit
 Kit minimale per Claude Code: poco contesto (le skill si caricano solo se le richiami), prove eseguibili invece di revisione dei diff, pulizia periodica della configurazione e avvisi sonori o vocali quando Claude ha finito o ha bisogno di te.
 
 - Installazione: `claude plugin marketplace add stefanochieli/claude-starterkit`, poi `claude plugin install starterkit@claude-starterkit`. Subito dopo accendi l'aggiornamento automatico: `/plugin`, scheda **Marketplaces**, `claude-starterkit`, auto-update (per i marketplace di terze parti è spento di default). Oppure metti `"autoUpdate": true` accanto a `source` in `extraKnownMarketplaces`. Controllo generale con un solo comando: `/starterkit:checkup` (`/starterkit:checkup global` prepara solo il CLAUDE.md globale). Altri comandi: `/starterkit:deeper`, `/starterkit:setup-project`, `/starterkit:audit-config`, `/starterkit:verify` (lancia i controlli del progetto e riporta le prove, senza modificare nulla). Servono Claude Code 2.1.139 o successivo e Node 18 o successivo. In `templates/java-spring-angular.md` c'è una base di CLAUDE.md per Java/Spring Boot + Angular. Sicurezza: [SECURITY.md](SECURITY.md).
+- Titolo del terminale: ogni sessione prende il nome della cartella del progetto, al posto del titolo sull'argomento. Per cambiarlo, nel `.claude/settings.local.json` del progetto: `"env": { "STARTERKIT_TITLE": "🟢 {project}" }`; `off` torna al titolo di Claude Code. Un nome dato con `/rename` resta.
 - Avvisi: per default un suono breve; per la voce in italiano metti in `~/.claude/settings.json`: `"env": { "STARTERKIT_NOTIFY": "voice", "STARTERKIT_NOTIFY_LANG": "it" }`. Serve Node.js nel PATH.
 - Difesa dal web: `setup-project` propone di default l'hook `guard-web.js` e i permessi di `web-defence.json`; la sandbox solo su macOS, Linux e WSL2.
 - Mod consigliata: [effort-guard](https://github.com/stefanochieli/claude-effort-guard).
