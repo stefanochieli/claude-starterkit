@@ -69,6 +69,26 @@ git clone https://github.com/stefanochieli/claude-starterkit
 claude --plugin-dir ./claude-starterkit/plugins/starterkit
 ```
 
+### On all your devices (claude.ai account)
+
+Add the plugin to your claude.ai account once and it follows you: chat on the web, desktop and mobile, Cowork, Claude Code on your computer (2.1.273 or later, signed in with that account) and cloud sessions.
+
+1. On claude.ai (web or desktop) open **Customize > Plugins**, then **Add > Add marketplace > Add from a repository** and enter `stefanochieli/claude-starterkit` (or your fork).
+2. In **Add > Manage marketplaces**, turn on **Sync automatically** for that marketplace (it belongs to the marketplace, not to the plugin page). If your account does not show it, select **Check for updates** there after a release.
+3. Install `starterkit` from it.
+4. On each computer where you had installed it from the CLI, run `claude plugin disable starterkit@claude-starterkit`: an installed copy takes precedence over the synced one.
+
+A change arrives when you next start Claude Code or open a new cloud session. What runs depends on where you are:
+
+| Where | Skills | `verifier` agent | Hooks (alerts, terminal title) |
+|---|---|---|---|
+| Claude Code on your computer | yes | yes | yes |
+| Cloud sessions (claude.ai/code, also from mobile) | yes | yes | they run in the cloud, so no sound reaches you |
+| Cowork | yes | yes | yes |
+| Chat on web, desktop, mobile | yes | no | no |
+
+In chat there is no repository or `~/.claude` to read, so `setup-project`, `audit-config`, `checkup` and `verify` can only work on what you paste; `deeper` works as it is. The global CLAUDE.md block is not part of the plugin and is not synced: set it on each computer (below).
+
 ### Global working rules (optional)
 
 Plugins cannot ship a CLAUDE.md, so a short block of global rules is added separately. From Claude Code, run `/starterkit:checkup global`: it shows the resulting file, can add personal lines, and writes only after your OK. From a clone, use the script: it backs up your existing `~/.claude/CLAUDE.md`, and replaces its own block on re-run instead of duplicating it.
@@ -273,6 +293,7 @@ claude plugin marketplace remove claude-starterkit
 Kit minimale per Claude Code: poco contesto (le skill si caricano solo se le richiami), prove eseguibili invece di revisione dei diff, pulizia periodica della configurazione e avvisi sonori o vocali quando Claude ha finito o ha bisogno di te.
 
 - Installazione: `claude plugin marketplace add stefanochieli/claude-starterkit`, poi `claude plugin install starterkit@claude-starterkit`. Subito dopo accendi l'aggiornamento automatico: `/plugin`, scheda **Marketplaces**, `claude-starterkit`, auto-update (per i marketplace di terze parti è spento di default). Oppure metti `"autoUpdate": true` accanto a `source` in `extraKnownMarketplaces`. Controllo generale con un solo comando: `/starterkit:checkup` (`/starterkit:checkup global` prepara solo il CLAUDE.md globale). Altri comandi: `/starterkit:deeper`, `/starterkit:setup-project`, `/starterkit:audit-config`, `/starterkit:verify` (lancia i controlli del progetto e riporta le prove, senza modificare nulla). Servono Claude Code 2.1.139 o successivo e Node 18 o successivo. In `templates/java-spring-angular.md` c'è una base di CLAUDE.md per Java/Spring Boot + Angular. Sicurezza: [SECURITY.md](SECURITY.md).
+- Su tutti i dispositivi: su claude.ai apri **Customize > Plugins**, **Add > Add marketplace > Add from a repository**, inserisci `stefanochieli/claude-starterkit`, installa `starterkit`, poi in **Add > Manage marketplaces** accendi **Sync automatically** sul marketplace (se non compare, dopo un rilascio usa **Check for updates**). Arriva in chat (web, desktop, mobile), in Cowork, nelle sessioni cloud e in Claude Code locale (2.1.273 o successivo). In chat funzionano solo le skill, non `verifier` né gli hook. Sui PC con la copia installata da terminale: `claude plugin disable starterkit@claude-starterkit`.
 - Titolo del terminale: ogni sessione prende il nome della cartella del progetto, al posto del titolo sull'argomento. Per cambiarlo, nel `.claude/settings.local.json` del progetto: `"env": { "STARTERKIT_TITLE": "🟢 {project}" }`; `off` torna al titolo di Claude Code. Un nome dato con `/rename` resta.
 - Avvisi: per default un suono breve; per la voce in italiano metti in `~/.claude/settings.json`: `"env": { "STARTERKIT_NOTIFY": "voice", "STARTERKIT_NOTIFY_LANG": "it" }`. Serve Node.js nel PATH.
 - Difesa dal web: `setup-project` propone di default l'hook `guard-web.js` e i permessi di `web-defence.json`; la sandbox solo su macOS, Linux e WSL2.
