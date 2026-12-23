@@ -12,6 +12,8 @@ const MAX_LINES = 60;
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'target', 'dist', 'build', '.angular', '.gradle', '.idea', 'out']);
 const FILE_EXT = /\.(?:js|ts|tsx|jsx|mjs|cjs|java|kt|py|go|rs|rb|cs|json|ya?ml|xml|gradle|md|html|scss|css|sh|ps1|toml|properties)$/;
 
+// Tokens that contain "/" but are not repository paths: npm scopes, MIME types, git refs.
+const NOT_A_PATH = /^(?:@|(?:application|audio|image|multipart|text|video)\/|(?:origin|upstream|refs)\/)/;
 const norm = (t) => t.replace(/\r\n/g, '\n');
 
 function walk(root) {
@@ -79,9 +81,13 @@ function check(root, { claude = false } = {}) {
   const instr = files.filter((f) => f === '.github/copilot-instructions.md' || /^\.github\/instructions\/.+\.instructions\.md$/.test(f) || f === 'AGENTS.md' || f === 'CLAUDE.md');
   if (!claude && !instr.includes('.github/copilot-instructions.md')) add('warn', '.github/copilot-instructions.md', 'missing: Copilot has no repo-wide instructions');
 
+  // Scripts of every package.json: in a monorepo (backend/ + frontend/) they are not at the root.
   let pkgScripts = null;
-  if (fileSet.has('package.json')) {
-    try { pkgScripts = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts || {})); } catch { /* ignore */ }
+  for (const f of files.filter((x) => x === 'package.json' || x.endsWith('/package.json'))) {
+    try {
+      const scripts = Object.keys(JSON.parse(fs.readFileSync(path.join(root, f), 'utf8')).scripts || {});
+      pkgScripts = new Set([...(pkgScripts || []), ...scripts]);
+    } catch { /* ignore */ }
   }
 
   const lines = new Map();
@@ -105,8 +111,9 @@ function check(root, { claude = false } = {}) {
 
     for (const m of body.matchAll(/`([^`\n]+)`/g)) {
       const tok = m[1].trim();
-      const run = tok.match(/^npm (?:run )?([\w:.-]+)(?:\s|$)/);
-      if (run && pkgScripts && !['install', 'ci', 'i', 'init', 'audit', 'update', 'publish', 'pack'].includes(run[1]) && !pkgScripts.has(run[1])) {
+      // only these run a package.json script: `npm ls` or `npm outdated` do not
+      const run = tok.match(/^npm (?:run(?:-script)? |(?=(?:test|start|stop|restart)(?:\s|$)))([\w:.-]+)(?:\s|$)/);
+      if (run && pkgScripts && !pkgScripts.has(run[1])) {
         add('error', f, `\`${tok}\`: no "${run[1]}" script in package.json`);
         continue;
       }
@@ -114,6 +121,7 @@ function check(root, { claude = false } = {}) {
       const p = tok.replace(/^\.\//, '').replace(/:\d+(?::\d+)?$/, '');
       if (p.includes('..') || path.isAbsolute(p) || p.startsWith('~')) continue;
       if (/^\.\w+$/.test(p)) continue; // bare extension such as `.sh`
+      if (NOT_A_PATH.test(p) || p.split('/').some((part) => SKIP_DIRS.has(part))) continue; // generated folders are not walked
       const looksLikePath = p.includes('/') || FILE_EXT.test(p);
       // a path may be written relative to a subfolder: accept a match on its tail
       const q = p.replace(/\/$/, '');

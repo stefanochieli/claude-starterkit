@@ -43,7 +43,7 @@ function Convert-Skill([string]$name) {
   $m = [regex]::Match($text, '(?s)\A---\n(.*?)\n---\n(.*)\z')
   if (-not $m.Success) { throw "No frontmatter in $name" }
   $keep = ($m.Groups[1].Value -split "`n") | Where-Object { $_ -match '^(name|description):' }
-  $body = $m.Groups[2].Value.Replace('$ARGUMENTS', 'what I wrote in my message')
+  $body = $m.Groups[2].Value.Replace('$ARGUMENTS', 'what I wrote in my message').Replace('${CLAUDE_PLUGIN_ROOT}', '<starterkit-plugin>')
   return "---`n" + ($keep -join "`n") + "`n---`n`n$note`n" + $body
 }
 

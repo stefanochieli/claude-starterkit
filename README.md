@@ -19,7 +19,7 @@ A small, verification-first setup for Claude Code. It packages a few habits that
 | `verifier` subagent | delegated by Claude, or "use the verifier" | Clean-context checker. Runs the project's checks and looks for weakened tests. It has no edit tools, but `Bash` is not restricted, so "does not edit" is an instruction, not a guarantee. |
 | Alert hooks | automatic | Sound or voice alert on `Stop`, API errors (`StopFailure`), permission prompts, questions, and (optionally) idle. See [Alerts](#alerts-when-claude-finishes-or-needs-you). |
 | Export script | `scripts/export-skills.sh` / `.ps1` | Packages the skills for claude.ai (zip) and GitHub Copilot. See [Use the skills outside Claude Code](#use-the-skills-outside-claude-code). |
-| Templates | `plugins/starterkit/templates/` | Global and per-project CLAUDE.md skeletons a Java/Spring Boot + Angular CLAUDE.md starting point, an optional Stop-hook example (skips clean turns), and the web-defence `guard-web.js` hook with `web-defence.json` (none enabled by the plugin). |
+| Templates | `plugins/starterkit/templates/` | Global and per-project CLAUDE.md skeletons, a Java/Spring Boot + Angular CLAUDE.md starting point, an optional Stop-hook example (skips clean turns), and the web-defence `guard-web.js` hook with `web-defence.json` (none enabled by the plugin). |
 
 The skills are stack-agnostic. `setup-project` works on any kind of project (backend, frontend, mobile, data, infrastructure, library, docs), single-module or monorepo: it detects build tool, test framework and conventions from the repository, takes the commands from what the repo and its CI already use, and says so when there are no tests instead of inventing commands.
 
@@ -260,7 +260,7 @@ MIT
 
 ## GitHub Copilot
 
-`plugins/starterkit-copilot` does the same job for GitHub Copilot: `copilot-setup-project` proposes lean `.github/copilot-instructions.md` (plus `.instructions.md` files per stack, and a single source of truth with `CLAUDE.md`), and `copilot-audit-config` audits the Copilot files, `copilot-deeper` rewrites a task before executing it, `copilot-verify` runs the checks and reports the evidence, and the `verifier` agent runs the checks in a clean context. The `copilot-instructions.md` template carries the same challenge rule as the global block. Install in Copilot CLI:
+`plugins/starterkit-copilot` does the same job for GitHub Copilot: `copilot-setup-project` proposes lean `.github/copilot-instructions.md` (plus `.instructions.md` files per stack, and a single source of truth with `CLAUDE.md`), `copilot-audit-config` audits the Copilot files, `copilot-deeper` rewrites a task before executing it, `copilot-verify` runs the checks and reports the evidence, and the `verifier` agent runs the checks in a clean context. The `copilot-instructions.md` template carries the same challenge rule as the global block. Install in Copilot CLI:
 
 ```
 copilot plugin marketplace add stefanochieli/claude-starterkit

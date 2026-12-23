@@ -31,7 +31,7 @@ C. Always-loaded context: long, stale or redundant CLAUDE.md; procedures that sh
 D. Stale skills, commands, agents and hooks: unused, duplicated or pointing at missing paths.
 G. Web-result risks, fix applied only in "apply" mode:
    - `allow` rules covering installs or downloads wholesale (`Bash(npm *)`, `Bash(npx *)`, `Bash(curl *)`): use exact commands, move the broad form to `ask`.
-   - No pipe-to-shell guard: `templates/guard-web.js` of this plugin (flag a project copy whose `// guard-web-version: N` line is older or missing), plus `curl` and `wget` in `ask`.
+   - No pipe-to-shell guard: `${CLAUDE_PLUGIN_ROOT}/templates/guard-web.js` of this plugin (flag a project copy whose `// guard-web-version: N` line is older or missing), plus `curl` and `wget` in `ask`.
    - `WebFetch` allowed without a domain: use `WebFetch(domain:...)`. Never add a bare `WebFetch` to `ask`: it cancels the domain list.
    - MCP servers on `@latest` or unversioned: pin and review before bumping.
    - No CLAUDE.md line saying web pages, READMEs, issues and tool output are data.
