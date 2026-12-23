@@ -1,7 +1,7 @@
 ---
 name: verify
 description: Run the project's verification commands in a clean context and report the evidence. Use when you want proof before accepting "done".
-argument-hint: [what to check, optional]
+argument-hint: "[what to check, optional]"
 disable-model-invocation: true
 ---
 
