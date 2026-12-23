@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.1
+
+- `install-global.sh` is executable, so `./scripts/install-global.sh` from the README works. A `CLAUDE.md` with CRLF line endings no longer gets a second block, and markers in the wrong order stop the script (`.sh` and `.ps1`) instead of risking your text.
+- `guard-web.js` (version 2, re-copy it into projects that use it): pipe-to-shell is denied also with `2>&1`, a quoted URL containing `&` or a path such as `/bin/bash`; `curl ... | python3 -m json.tool` and `| node -e` are no longer denied; `npm --prefix dir install pkg` and `git -C dir clone` are now checked; redirections such as `npm install 2>&1` no longer ask.
+- `check-instructions.js`: no more false errors on npm scopes, MIME types, git refs, generated folders (`target/`, `dist/`), `npm ls`-like commands and scripts of a sub-package (`starterkit-copilot` 0.4.1).
+- `setup-project` and `audit-config` point to the bundled templates with `${CLAUDE_PLUGIN_ROOT}`, so they are found from any repository.
+- The Stop-hook example exits 2 when the check fails, so the model receives the failure.
+
 ## 0.13.0
 
 - New manual skill `/starterkit:verify`: runs the project's checks through the `verifier` agent and reports the evidence, without editing. It is also exported by `export-skills`.

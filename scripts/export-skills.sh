@@ -59,7 +59,7 @@ transform() {
     NR==1 && $0=="---" { infm=1; print; next }
     infm && $0=="---" { infm=0; print; print ""; print note; next }
     infm { if ($0 ~ /^(name|description):/) print; next }
-    { gsub(/\$ARGUMENTS/, "what I wrote in my message"); print }'
+    { gsub(/\$ARGUMENTS/, "what I wrote in my message"); gsub(/\$\{CLAUDE_PLUGIN_ROOT\}/, "<starterkit-plugin>"); print }'
 }
 
 make_zip() { # $1 = staging dir containing <skill>/SKILL.md, $2 = skill, $3 = output zip
