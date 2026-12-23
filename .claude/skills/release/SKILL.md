@@ -1,21 +1,21 @@
 ---
 name: release
-description: Prepare a starterkit release (version bump, CHANGELOG, README, checks, PR, tag). Manual only.
+description: Prepare a starterkit release (checks, README, prepare-release, PR, tag). Manual only.
 disable-model-invocation: true
 ---
 
 Release of the `starterkit` plugin. Version requested (optional): $ARGUMENTS
 
-1. Read the current `version` in `plugins/starterkit/.claude-plugin/plugin.json` and the top of `CHANGELOG.md`.
-   If no version was given, propose one (semver: new skill/template or behaviour = minor, fix only = patch) and say why.
-2. Bump `version` in `plugin.json`. Add `## <version>` at the top of `CHANGELOG.md` with one bullet per user-visible change,
-   written from `git log` and the diff since the last tag (`git describe --tags --abbrev=0`), not from memory.
-3. README: check that new or changed commands, variables, templates and skills are documented in the English body
-   AND in the "In italiano" summary. Do not touch the README if nothing user-visible changed.
-4. Run `node --test`; `bash -n` on any changed `.sh`; `claude plugin validate .` and `claude plugin validate plugins/starterkit`
-   if the CLI is available (say so if it is not). Fix and rerun until green; never weaken a test.
-5. Commit on a branch and open a PR to `main` (main is PR-only; the `checks` job must pass).
-6. After the merge: confirm that tag `v<version>` exists on origin (`git ls-remote --tags origin v<version>`).
-   `tag-release.yml` creates it; if it is missing, create it on the merge commit and push it yourself.
+1. Read the current `version` in `plugins/starterkit/.claude-plugin/plugin.json`. If no bump was given, propose
+   patch, minor or major (new skill/template or behaviour = minor, fix only = patch) and say why.
+2. On `develop`: README documents new or changed commands, variables, templates and skills in the English body
+   AND in the "In italiano" summary. Run `node --test`; `bash -n` on any changed `.sh`; `claude plugin validate .`
+   and `claude plugin validate plugins/starterkit` if the CLI is available (say so if it is not).
+   Fix and rerun until green; never weaken a test.
+3. Write the CHANGELOG bullets, one per user-visible change, from `git log` and the diff since the last tag.
+4. Run the `prepare-release` workflow with that bump and those notes (Actions tab, or
+   `gh workflow run prepare-release -f bump=<level> -f notes="..."`). It commits on `develop` and opens the PR to `main`.
+5. After the `checks` job passes, the PR is merged with a merge commit; do not delete `develop`.
+6. After the merge: confirm tag `v<version>` and its GitHub Release exist.
 
 Report: version, CHANGELOG lines, checks run with their result, PR link, tag status.

@@ -1,5 +1,6 @@
 name: tag-release
 
+# GitHub Release too for v<version> (notes from CHANGELOG.md), when the tag is new.
 # Tags every release on main, once each if missing:
 #   v<version>                    from plugins/starterkit/.claude-plugin/plugin.json
 #   starterkit-copilot-v<version> from plugins/starterkit-copilot/plugin.json
@@ -17,6 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Create the tags that do not exist
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           tag() {
             if git ls-remote --exit-code --tags origin "refs/tags/$1" > /dev/null; then
@@ -27,5 +30,12 @@ jobs:
             git push origin "$1"
             echo "created $1"
           }
-          tag "v$(node -p "require('./plugins/starterkit/.claude-plugin/plugin.json').version")"
+          V=$(node -p "require('./plugins/starterkit/.claude-plugin/plugin.json').version")
+          new=true
+          if git ls-remote --exit-code --tags origin "refs/tags/v$V" > /dev/null; then new=false; fi
+          tag "v$V"
+          if [ "$new" = true ]; then
+            awk -v v="$V" '/^## /{ if (p) exit; if ($2 == v) p=1 } p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+            gh release create "v$V" --verify-tag --title "v$V" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
           tag "starterkit-copilot-v$(node -p "require('./plugins/starterkit-copilot/plugin.json').version")"
