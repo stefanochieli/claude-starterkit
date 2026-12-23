@@ -1,7 +1,7 @@
 ---
 name: audit-config
 description: Periodic audit of Claude Code usage and user-level configuration, with optimizations proposed for approval. Default mode is report-only.
-argument-hint: [report | apply]  (default: report)
+argument-hint: "[report | apply]  (default: report)"
 disable-model-invocation: true
 ---
 
@@ -18,7 +18,7 @@ Mode: $ARGUMENTS (empty means "report": no changes). Answer in the language I wr
 
 ## 1. Collect data
 
-- Usage of the last 30 days (default): you cannot run `/usage`, so read the transcripts under `~/.claude/projects/` or ask me to paste it.
+- Usage of the last 30 days (default): run `node "${CLAUDE_PLUGIN_ROOT}/scripts/checkup.js"` (tokens, plugins, MCP servers, hooks, settings as JSON). Read the transcripts under `~/.claude/projects/` only for what it does not cover, or if the script is not available. You cannot run `/usage`: ask me to paste it if needed.
 - You cannot run the built-in checkups either: ask me to run what my version has and paste it (`/doctor`, `/skill-doctor`, `/doctor prompt-audit`), then build on it. If I skip them, list that under "could not verify".
 - Read `~/.claude/`: `settings.json`, `CLAUDE.md`, `commands/`, `skills/`, `agents/`, plus MCP servers, hooks and plugins. Project files only for projects I name.
 - For each project I name, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-instructions.js" <dir> --claude` (read-only): it lists paths and `npm run` scripts cited in CLAUDE.md that do not exist. Use it as evidence for C and D, and check each hit before proposing a fix.

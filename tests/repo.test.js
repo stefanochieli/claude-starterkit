@@ -28,6 +28,8 @@ test('every skill and agent has frontmatter with a name matching its folder or f
     const text = read(path.join('plugins', 'starterkit', 'skills', dir, 'SKILL.md'));
     assert.match(text, new RegExp('^---\\nname: ' + dir + '\\n', 'm'), 'skill ' + dir);
     assert.match(text, /^description: .+/m);
+    // Unquoted [..] is a YAML list, or invalid YAML that drops the whole frontmatter.
+    assert.doesNotMatch(text, /^argument-hint: \[/m, 'quote the argument-hint of ' + dir);
   }
   for (const file of fs.readdirSync(path.join(base, 'agents'))) {
     const text = read(path.join('plugins', 'starterkit', 'agents', file));
@@ -96,14 +98,19 @@ test('skills keep their key instructions', () => {
   assert.match(audit, /Do NOT/);
   const deeper = skill('deeper');
   assert.match(deeper, /Do NOT execute the task/);
-  for (const s of [setup, audit, deeper]) {
+  const checkup = skill('checkup');
+  assert.match(checkup, /scripts\/checkup\.js/);
+  assert.match(checkup, /Show the complete resulting file and wait for my OK/);
+  assert.match(checkup, /ask which numbers to apply/);
+  for (const s of [setup, audit, deeper, checkup]) {
+    assert.doesNotMatch(s, /ultrathink/i, 'Claude Code acts on this keyword even when it is only quoted');
     assert.match(s, /disable-model-invocation: true/);
     assert.match(s, /language I write to you in/);
   }
 });
 
 test('every template file referenced by a skill exists', () => {
-  for (const n of ['setup-project', 'audit-config']) {
+  for (const n of ['setup-project', 'audit-config', 'checkup']) {
     const text = read('plugins/starterkit/skills/' + n + '/SKILL.md');
     for (const m of text.matchAll(/templates\/([\w.-]+\.(?:json|js|md))/g)) {
       assert.ok(fs.existsSync(path.join(ROOT, 'plugins/starterkit/templates', m[1])), n + ' references missing ' + m[1]);

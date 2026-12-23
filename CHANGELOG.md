@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0
+
+- New `/starterkit:checkup`: one command that checks the user-level setup (outdated plugin copies, auto-update, unused plugins and MCP servers, startup context, slow hooks, broad permissions) and proposes the fixes in one table. `/starterkit:checkup global` only sets up the global CLAUDE.md, so plugin users no longer need a clone and the install script for it. Nothing changes without your OK.
+- New `scripts/checkup.js`: read-only, local, no dependencies. It collects the facts so that Claude does not write a log parser at every audit; `audit-config` uses it too. It never prints environment values or conversation text.
+- Fix: the `argument-hint` of `audit-config` was invalid YAML, so `claude plugin validate` failed and the skill could lose its frontmatter, manual-only flag included. Hints in brackets are now quoted, and tested.
+- README: auto-update can be turned on from `settings.json`; how to avoid an old local copy hiding the one synced from claude.ai.
+
 ## 0.13.0
 
 - New manual skill `/starterkit:verify`: runs the project's checks through the `verifier` agent and reports the evidence, without editing. It is also exported by `export-skills`.

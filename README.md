@@ -11,9 +11,10 @@ A small, verification-first setup for Claude Code. It packages a few habits that
 
 | Piece | Invoke | Purpose |
 |---|---|---|
+| `checkup` skill | `/starterkit:checkup [global]` | Start here. One command that checks your user-level setup: outdated plugins, auto-update, unused plugins and MCP servers, startup context, slow hooks, broad permissions. Offers the fixes and a lean global CLAUDE.md (`global` does only that). Nothing changes without your OK. |
 | `deeper` skill | `/starterkit:deeper <task>` | Rewrites a task into a *deeper* (not bigger) version: what a senior would add, which raw sources to read, which tools to use, what proves it is right. Does not execute; waits for your OK. |
 | `setup-project` skill | `/starterkit:setup-project` | Analyzes the repo and proposes a lean CLAUDE.md, verification commands, and only the hooks, skills and subagents that earn their place. Approval required before any change. |
-| `audit-config` skill | `/starterkit:audit-config [report\|apply]` | Monthly audit of usage and user-level config: heavy subagents, unused MCP servers, stale skills, bloated CLAUDE.md. Builds on the output of `/doctor`, `/skill-doctor` and `/doctor prompt-audit` when you paste it. For projects you name, it also lists paths and scripts cited in CLAUDE.md that no longer exist. Report-only by default; backups and diffs before any change. |
+| `audit-config` skill | `/starterkit:audit-config [report\|apply]` | Deeper audit of usage and user-level config: heavy subagents, unused MCP servers, stale skills, bloated CLAUDE.md. Builds on the output of `/doctor`, `/skill-doctor` and `/doctor prompt-audit` when you paste it. For projects you name, it also lists paths and scripts cited in CLAUDE.md that no longer exist. Report-only by default; backups and diffs before any change. |
 | `verify` skill | `/starterkit:verify [focus]` | Runs the project's checks through the `verifier` agent and reports PASS or FAIL with the evidence. Edits nothing. |
 | `verifier` subagent | delegated by Claude, or "use the verifier" | Clean-context checker. Runs the project's checks and looks for weakened tests. It has no edit tools, but `Bash` is not restricted, so "does not edit" is an instruction, not a guarantee. |
 | Alert hooks | automatic | Sound or voice alert on `Stop`, API errors (`StopFailure`), permission prompts, questions, and (optionally) idle. See [Alerts](#alerts-when-claude-finishes-or-needs-you). |
@@ -33,7 +34,22 @@ claude plugin install starterkit@claude-starterkit
 
 Inside a session you can also run `/plugin marketplace add stefanochieli/claude-starterkit` and then open `/plugin` to install it. Choose the **user** scope to have it in every project, or **project** scope to share it with your team through `.claude/settings.json`.
 
-**Turn on auto-update.** Third-party marketplaces like this one do not update by themselves. In a Claude Code session run `/plugin`, open the **Marketplaces** tab, select `claude-starterkit` and turn auto-update on. Otherwise update by hand, then restart the session:
+**Turn on auto-update.** Third-party marketplaces like this one do not update by themselves. Either run `/plugin` in a session, open the **Marketplaces** tab, select `claude-starterkit` and turn auto-update on, or put this in `~/.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "claude-starterkit": {
+      "source": { "source": "github", "repo": "stefanochieli/claude-starterkit" },
+      "autoUpdate": true
+    }
+  }
+}
+```
+
+If the plugin is also turned on in your claude.ai account, Claude Code syncs it by itself, but a copy installed from the marketplace takes precedence and can hide a newer synced one. Keep only one: `claude plugin disable starterkit@claude-starterkit` leaves the synced copy. `/starterkit:checkup` reports this case.
+
+To update by hand, then restart the session:
 
 ```bash
 claude plugin marketplace update claude-starterkit
@@ -42,7 +58,7 @@ claude plugin update starterkit@claude-starterkit
 
 Requires Claude Code **2.1.139** or later (the hooks use the `args` form added there).
 
-Every release bumps the plugin `version`, which is what makes an update reach you. The global rules below are not part of the plugin: re-run the install script after an update that changes them.
+Every release bumps the plugin `version`, which is what makes an update reach you. The global rules below are not updated with the plugin: re-run `/starterkit:checkup global` or the install script after an update that changes them.
 
 Try it without installing, from a local clone:
 
@@ -53,7 +69,7 @@ claude --plugin-dir ./claude-starterkit/plugins/starterkit
 
 ### Global working rules (optional)
 
-Plugins cannot ship a CLAUDE.md, so a short block of global rules is installed by a script. It backs up your existing `~/.claude/CLAUDE.md`, and replaces its own block on re-run instead of duplicating it.
+Plugins cannot ship a CLAUDE.md, so a short block of global rules is added separately. From Claude Code, run `/starterkit:checkup global`: it shows the resulting file, can add personal lines, and writes only after your OK. From a clone, use the script: it backs up your existing `~/.claude/CLAUDE.md`, and replaces its own block on re-run instead of duplicating it.
 
 ```bash
 # macOS / Linux / WSL / Git Bash
@@ -73,7 +89,7 @@ Set `CLAUDE_CONFIG_DIR` if your Claude config is not in `~/.claude`.
 
 ## Use the skills outside Claude Code
 
-The four skills are plain `SKILL.md` files, so they can also be used in claude.ai and in GitHub Copilot. You run the export script once from a clone of this repo, in any terminal (no Claude Code needed; it only needs `bash` plus `zip` or `python3`, or PowerShell on Windows):
+The skills are plain `SKILL.md` files, so they can also be used in claude.ai and in GitHub Copilot. You run the export script once from a clone of this repo, in any terminal (no Claude Code needed; it only needs `bash` plus `zip` or `python3`, or PowerShell on Windows):
 
 ```bash
 git clone https://github.com/stefanochieli/claude-starterkit && cd claude-starterkit
@@ -90,7 +106,7 @@ git clone https://github.com/stefanochieli/claude-starterkit && cd claude-starte
 - **claude.ai:** upload each `dist/skills/<skill>.zip` from **Customize > Skills** (older UI: Settings > Capabilities), then turn the skill on. The zip holds one top-level folder named like the skill, as the docs require. Claude uses the skill from its description; there are no `/starterkit:` slash commands there.
 - **GitHub Copilot:** skills are read from `.github/skills/<skill>/SKILL.md` in a repo or `~/.copilot/skills/` for you (Copilot cloud agent, Copilot CLI, VS Code agent mode). Copilot picks the skill from its description.
 - The export keeps only `name` and `description` in the frontmatter, turns the Claude Code `$ARGUMENTS` placeholder into "what I wrote in my message", and adds a note that the skill was written for Claude Code. Because `disable-model-invocation` is dropped, the exported skills can trigger on their own from the description.
-- **Only in Claude Code:** the alert hooks, the `verifier` subagent and `/starterkit:` commands. `deeper` works anywhere. `setup-project` and `audit-config` are written around Claude Code (`CLAUDE.md`, `.claude/`, `/doctor`, `/effort`), and they need a place that can read your files: in claude.ai they can only work on what you paste or attach.
+- **Only in Claude Code:** `checkup` (it needs the plugin's script), the alert hooks, the `verifier` subagent and `/starterkit:` commands. `deeper` works anywhere. `setup-project` and `audit-config` are written around Claude Code (`CLAUDE.md`, `.claude/`, `/doctor`, `/effort`), and they need a place that can read your files: in claude.ai they can only work on what you paste or attach.
 - Re-running the script is safe: a Copilot `SKILL.md` that you changed is saved as `SKILL.md.bak-<date>` first.
 
 ## Alerts when Claude finishes or needs you
@@ -174,7 +190,7 @@ Excerpt from a real run of `/starterkit:deeper add pagination to the GET /orders
 3. Before accepting "done", run `/starterkit:verify`.
 4. Define "done" as a check the agent can run (for example an E2E test), and tell it not to modify that test.
 5. When Claude makes a repeatable mistake, ask it to add one line to the project's CLAUDE.md.
-6. Every ~30 days, run `/starterkit:audit-config`; apply only the changes you choose.
+6. Every ~30 days, run `/starterkit:checkup`; apply only the changes you choose. Use `/starterkit:audit-config` when you want the deeper review.
 
 ### Background
 
@@ -232,11 +248,11 @@ claude plugin marketplace remove claude-starterkit
 
 Kit minimale per Claude Code: poco contesto (le skill si caricano solo se le richiami), prove eseguibili invece di revisione dei diff, pulizia periodica della configurazione e avvisi sonori o vocali quando Claude ha finito o ha bisogno di te.
 
-- Installazione: `claude plugin marketplace add stefanochieli/claude-starterkit`, poi `claude plugin install starterkit@claude-starterkit`. Subito dopo accendi l'aggiornamento automatico: `/plugin`, scheda **Marketplaces**, `claude-starterkit`, auto-update (per i marketplace di terze parti è spento di default). Comandi: `/starterkit:deeper`, `/starterkit:setup-project`, `/starterkit:audit-config`, `/starterkit:verify` (lancia i controlli del progetto e riporta le prove, senza modificare nulla). Servono Claude Code 2.1.139 o successivo e Node 18 o successivo. In `templates/java-spring-angular.md` c'è una base di CLAUDE.md per Java/Spring Boot + Angular. Sicurezza: [SECURITY.md](SECURITY.md).
+- Installazione: `claude plugin marketplace add stefanochieli/claude-starterkit`, poi `claude plugin install starterkit@claude-starterkit`. Subito dopo accendi l'aggiornamento automatico: `/plugin`, scheda **Marketplaces**, `claude-starterkit`, auto-update (per i marketplace di terze parti è spento di default). Oppure metti `"autoUpdate": true` accanto a `source` in `extraKnownMarketplaces`. Controllo generale con un solo comando: `/starterkit:checkup` (`/starterkit:checkup global` prepara solo il CLAUDE.md globale). Altri comandi: `/starterkit:deeper`, `/starterkit:setup-project`, `/starterkit:audit-config`, `/starterkit:verify` (lancia i controlli del progetto e riporta le prove, senza modificare nulla). Servono Claude Code 2.1.139 o successivo e Node 18 o successivo. In `templates/java-spring-angular.md` c'è una base di CLAUDE.md per Java/Spring Boot + Angular. Sicurezza: [SECURITY.md](SECURITY.md).
 - Avvisi: per default un suono breve; per la voce in italiano metti in `~/.claude/settings.json`: `"env": { "STARTERKIT_NOTIFY": "voice", "STARTERKIT_NOTIFY_LANG": "it" }`. Serve Node.js nel PATH.
 - Difesa dal web: `setup-project` propone di default l'hook `guard-web.js` e i permessi di `web-defence.json`; la sandbox solo su macOS, Linux e WSL2.
 - Mod consigliata: [effort-guard](https://github.com/stefanochieli/claude-effort-guard).
-- Regole globali opzionali: `scripts/install-global.sh` (o `.ps1`), con backup. Includono la regola di verifica critica: Claude non dà per buone le tue proposte, le verifica e cerca la soluzione più semplice e meno costosa, con risposte brevi (per Copilot è nel template `copilot-instructions.md`). Skill fuori da Claude Code: `scripts/export-skills.sh`.
+- Regole globali opzionali: `/starterkit:checkup global`, oppure `scripts/install-global.sh` (o `.ps1`), con backup. Includono la regola di verifica critica: Claude non dà per buone le tue proposte, le verifica e cerca la soluzione più semplice e meno costosa, con risposte brevi (per Copilot è nel template `copilot-instructions.md`). Skill fuori da Claude Code: `scripts/export-skills.sh`.
 
 ## License
 

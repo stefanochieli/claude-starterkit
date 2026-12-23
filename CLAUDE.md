@@ -1,6 +1,6 @@
 # claude-starterkit
-Claude Code plugin marketplace. One plugin in `plugins/starterkit`: 3 manual skills, `verifier` agent,
-notify hooks (`scripts/notify.js`), optional templates. Plain Node 18+ / Markdown / JSON / sh / PowerShell, no dependencies.
+Claude Code plugin marketplace. One plugin in `plugins/starterkit`: 5 manual skills, `verifier` agent,
+notify hooks (`scripts/notify.js`), read-only fact collector (`scripts/checkup.js`), optional templates. Plain Node 18+ / Markdown / JSON / sh / PowerShell, no dependencies.
 
 ## Commands
 - Test: `node --test`

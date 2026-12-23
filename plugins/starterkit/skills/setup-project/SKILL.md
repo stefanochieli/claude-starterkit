@@ -1,7 +1,7 @@
 ---
 name: setup-project
 description: Analyze the current repository and propose a lean Claude Code setup (CLAUDE.md, verification commands, optional hooks, skills, subagents). Asks for approval before changing anything.
-argument-hint: [optional notes about the project]
+argument-hint: "[optional notes about the project]"
 disable-model-invocation: true
 ---
 
