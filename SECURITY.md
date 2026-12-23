@@ -4,7 +4,7 @@ What the `starterkit` plugin and the scripts in this repository do on your machi
 
 ## What runs by itself
 
-Only the alert hooks (`plugins/starterkit/scripts/notify.js`). The script:
+Two kinds of hooks. `plugins/starterkit/scripts/title.js` runs when a session starts or resumes: it reads the hook input and `STARTERKIT_TITLE` and prints the session name, with no network, file or process access. The alert hooks run `plugins/starterkit/scripts/notify.js`, which:
 
 - makes no network request and reads no file of your project;
 - runs your system's sound and speech programs (`powershell.exe`, `afplay`, `say`, `spd-say`, `espeak`, ...) without a shell;
