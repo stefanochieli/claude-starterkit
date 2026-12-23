@@ -132,3 +132,10 @@ jobs:
           echo "validate: ${{ needs.validate.result }}"
           test "${{ needs.test.result }}" = "success"
           test "${{ needs.validate.result }}" = "success"
+      # Release PR (develop -> main) only: the version must be new.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.base_ref == 'main' && github.head_ref == 'develop'
+        with:
+          fetch-depth: 0
+      - if: github.base_ref == 'main' && github.head_ref == 'develop'
+        run: node .github/scripts/check-release-version.mjs
