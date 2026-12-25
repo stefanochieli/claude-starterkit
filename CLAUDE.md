@@ -17,7 +17,7 @@ notify hooks (`scripts/notify.js`), read-only fact collector (`scripts/checkup.j
 - Work goes to `develop`; release = the `prepare-release` workflow (bumps `plugin.json` and `CHANGELOG.md`, opens the
   `develop` -> `main` PR). Do not bump by hand. Use `/release`. Tags `vX.Y.Z` and `starterkit-copilot-vX.Y.Z`
   and the GitHub Release come from `tag-release.yml` on merge to main.
-- `main` is PR-only and needs the `checks` job. Renaming jobs in `checks.yml` breaks `repo.test.js` (ruleset sync).
+- `main` is PR-only, accepts PRs only from `develop` and needs the `checks` job. Renaming jobs in `checks.yml` breaks `repo.test.js` (ruleset sync).
 - Skills stay manual-only (`disable-model-invocation: true`) to keep always-on context tiny.
   Skill folder name = `name:` in its frontmatter; agent file name = `name:` (tested).
 - `templates/` are optional and never enabled by the plugin. `guard-web.js`: no top-level require, fails open, no deps.
