@@ -37,12 +37,13 @@ test('every skill and agent has frontmatter with a name matching its folder or f
   }
 });
 
-test('ruleset: pull request required, admin bypass, and a check the workflow really produces', () => {
+test('ruleset: pull request required, no bypass, and a check the workflow really produces', () => {
   const rs = json('.github/rulesets/protect-main.json');
   assert.equal(rs.name, 'protect-main');
   assert.equal(rs.enforcement, 'active');
   assert.ok(rs.rules.some((r) => r.type === 'pull_request'));
-  assert.ok(rs.bypass_actors.some((a) => a.actor_type === 'RepositoryRole' && a.actor_id === 5));
+  assert.deepEqual(rs.bypass_actors, []);
+  for (const type of ['deletion', 'non_fast_forward']) assert.ok(rs.rules.some((r) => r.type === type), type);
 
   const required = rs.rules
     .find((r) => r.type === 'required_status_checks')
@@ -54,6 +55,20 @@ test('ruleset: pull request required, admin bypass, and a check the workflow rea
   assert.match(wf, /^  checks:\n    name: checks\n/m);
   // and it must wait for every other job
   assert.match(wf, /needs: \[test, validate\]/);
+});
+
+// prepare-release and sync-develop push straight to develop: a pull request rule there would block them.
+test('ruleset: develop cannot be deleted or force-pushed, and bot pushes still work', () => {
+  const rs = json('.github/rulesets/protect-develop.json');
+  assert.equal(rs.enforcement, 'active');
+  assert.deepEqual(rs.conditions.ref_name.include, ['refs/heads/develop']);
+  assert.deepEqual(rs.rules.map((r) => r.type).sort(), ['deletion', 'non_fast_forward']);
+  assert.deepEqual(rs.bypass_actors, []);
+});
+
+test('a pull request into main must come from develop of this repository', () => {
+  const wf = read('.github/workflows/checks.yml');
+  assert.match(wf, /if: github\.base_ref == 'main' && \(github\.head_ref != 'develop' \|\| github\.event\.pull_request\.head\.repo\.full_name != github\.repository\)\n.*\n.*\n\s+exit 1\n/);
 });
 
 test('workflow runs on pull requests and on pushes to main', () => {
