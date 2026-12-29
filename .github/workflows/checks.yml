@@ -105,7 +105,8 @@ jobs:
                    plugins/starterkit-copilot/plugin.json \
                    plugins/starterkit/.claude-plugin/plugin.json \
                    plugins/starterkit/hooks/hooks.json \
-                   .github/rulesets/protect-main.json; do
+                   .github/rulesets/protect-main.json \
+                   .github/rulesets/protect-develop.json; do
             node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$f"
             echo "ok: $f"
           done
@@ -132,6 +133,12 @@ jobs:
           echo "validate: ${{ needs.validate.result }}"
           test "${{ needs.test.result }}" = "success"
           test "${{ needs.validate.result }}" = "success"
+      # main ships to users: only the release PR (develop of this repository) may target it.
+      - name: Only develop can be merged into main
+        if: github.base_ref == 'main' && (github.head_ref != 'develop' || github.event.pull_request.head.repo.full_name != github.repository)
+        run: |
+          echo "::error::A pull request into main must come from develop. Change the base branch to develop."
+          exit 1
       # Release PR (develop -> main) only: the version must be new.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.base_ref == 'main' && github.head_ref == 'develop'

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.1
+
+- CI: a pull request into `main` fails unless it comes from `develop`, so only a release can reach users.
+- `.github/rulesets/`: new `protect-develop.json`, and `protect-main.json` no longer lets repository admins bypass it. README and CLAUDE.md describe both. No change to skills, hooks or the agent.
+
 ## 0.14.0
 
 - New `/starterkit:checkup`: one command that checks the user-level setup (outdated plugin copies, auto-update, unused plugins and MCP servers, startup context, slow hooks, broad permissions) and proposes the fixes in one table. `/starterkit:checkup global` only sets up the global CLAUDE.md, so plugin users no longer need a clone and the install script for it. Nothing changes without your OK.

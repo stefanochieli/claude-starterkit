@@ -278,7 +278,7 @@ claude plugin validate .              # marketplace manifest
 claude plugin validate plugins/starterkit
 ```
 
-CI (`.github/workflows/checks.yml`) runs the tests on Linux, macOS and Windows, validates the manifests, and reports one summary job named `checks`. `.github/rulesets/protect-main.json` is an importable GitHub ruleset for `main`: pull request required, `checks` must pass, repository admins can bypass. A test keeps the ruleset and the workflow in agreement.
+CI (`.github/workflows/checks.yml`) runs the tests on Linux, macOS and Windows, validates the manifests, and reports one summary job named `checks`. A pull request into `main` fails unless it comes from `develop`. Two GitHub rulesets can be imported from `.github/rulesets/`: `protect-main.json` (pull request required, `checks` must pass) and `protect-develop.json` (no pull request required, so the release workflows can push). Both block deletion and force push, and nobody can bypass them. A test keeps the rulesets and the workflow in agreement.
 
 ## Uninstall
 
