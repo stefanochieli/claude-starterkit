@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.14.2
+
+- Alerts: "Claude is done" no longer plays while a subagent, a workflow or a background build or test is still running. A background dev server does not silence it.
+- `guard-web.js` (version 3, re-copy it into projects that use it): finds package installs inside subshells, loops, `a & b`, `sh -c "..."`, `sudo -u` and `xargs`; knows apt, conda, composer, `npm create`, `yarn global add` and more; checks hosts written without `https://`; accepts `WebFetch(domain:*.example.com)`. Commit messages, comments and heredocs that only mention a command are no longer blocked.
+- `web-defence.json` (re-copy its hook too): the hook no longer depends on the Windows shell.
+- `checkup.js`: masks more credential shapes in permission rules and skips incomplete data instead of stopping.
+- `check-instructions.js`: only warns when a name may not be a path, and also reads `CLAUDE.md` and `AGENTS.md` in subfolders (`starterkit-copilot` 0.4.2).
+- `export-skills` no longer exports `checkup`, which works only in Claude Code. The Java/Angular template uses npm scripts instead of `npx`.
+- README explains how `/starterkit:verify` differs from the built-in `/verify`; `SECURITY.md` covers `checkup.js`.
+- CI and release: checks run again when a pull request changes base branch; a failed release can be rerun without skipping a version or losing the GitHub Release.
+
 ## 0.14.1
 
 - CI: a pull request into `main` fails unless it comes from `develop`, so only a release can reach users.

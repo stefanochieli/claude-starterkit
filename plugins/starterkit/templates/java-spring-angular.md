@@ -5,13 +5,14 @@
 ## Commands
 - Backend test: `./mvnw -q test` (one class: `./mvnw -q test -Dtest=<Class>`); Gradle: `./gradlew test`
 - Backend full check: `./mvnw -q verify`
-- Frontend test: `npx ng test --no-watch --no-progress`
-- Frontend build: `npx ng build`
-- Frontend lint (only if a lint target exists in `angular.json`): `npx ng lint`
-- Run locally: `./mvnw spring-boot:run` and `npx ng serve`
+- Frontend test: `npm test -- --no-watch --no-progress`
+- Frontend build: `npm run build`
+- Frontend lint (only if `package.json` has a `lint` script): `npm run lint`
+- Run locally: `./mvnw spring-boot:run` and `npm start`
+<!-- npm scripts, not `npx ng`: the web defence asks before every `npx`. -->
 
 ## Verification (mandatory before saying "done")
-- Backend change: `./mvnw -q verify`. Frontend change: `ng test`, then `ng build`. Contract change (DTO, endpoint): both.
+- Backend change: `./mvnw -q verify`. Frontend change: test, then build. Contract change (DTO, endpoint): both.
 - If a check fails: read the output, fix, rerun.
 
 ## Conventions and traps

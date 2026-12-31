@@ -10,7 +10,7 @@ Two kinds of hooks. `plugins/starterkit/scripts/title.js` runs when a session st
 - runs your system's sound and speech programs (`powershell.exe`, `afplay`, `say`, `spd-say`, `espeak`, ...) without a shell;
 - writes a timestamp file in a private per-user folder under the temporary directory (to collapse duplicate alerts), and may write a bell to `/dev/tty` on Linux.
 
-Skills and the `verifier` agent run only when invoked. `audit-config` runs `scripts/check-instructions.js`, which only reads files of the projects you name. The `verifier` has no edit tools, but `Bash` is not restricted, and verification runs your project's build and test scripts: do not use it on a repository you do not trust.
+Skills and the `verifier` agent run only when invoked. `checkup` and `audit-config` run `scripts/checkup.js`: it reads your Claude Code settings, plugin list and session transcripts under `~/.claude`, only on your machine, and prints totals and names. It prints no conversation text or environment values, and masks what looks like a credential in permission rules; the masking is pattern-based, so it can miss an unusual one. `audit-config` also runs `scripts/check-instructions.js`, which only reads files of the projects you name. The `verifier` has no edit tools, but `Bash` is not restricted, and verification runs your project's build and test scripts: do not use it on a repository you do not trust.
 
 ## What writes to your configuration
 

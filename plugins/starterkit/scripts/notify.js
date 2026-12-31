@@ -6,7 +6,7 @@
  * Usage:  node notify.js <done|failed|permission|question|idle>
  *
  * Claude Code runs this from hooks/hooks.json. It reads the hook JSON from stdin
- * (only to find the project folder name) and always exits 0, so it can never
+ * (the project folder name and the background tasks still running) and always exits 0, so it can never
  * block or break a session.
  *
  * Configuration, all optional. Set them in the "env" block of ~/.claude/settings.json:
@@ -111,6 +111,24 @@ function projectName(raw) {
   } catch (e) {
     return '';
   }
+}
+
+// Stop also fires when Claude only pauses until background work wakes it up; it fires again at the
+// real end. A shell may be a dev server that never ends, so it counts only if it looks finite.
+const FINITE = /(?:^|[\s;&|(:])(?:test|tests|verify|build|compile|package|install|ci|lint|check|sleep|pytest|jest|vitest|playwright|tsc)(?=$|[\s;&|):])/i;
+const ENDLESS = /\b(?:serve|server|start|dev|watch|run|bootRun|up|tail)\b|--watch|--continuous/i;
+function stillWorking(raw) {
+  let tasks;
+  try { tasks = JSON.parse(raw).background_tasks; } catch (e) { return false; }
+  if (!Array.isArray(tasks)) return false;
+  return tasks.some((t) => {
+    if (!t || t.status !== 'running') return false;
+    if (['subagent', 'workflow', 'cloud session', 'MCP task'].includes(t.type)) return true;
+    const command = String(t.command || '')
+      .replace(/\bcd\s+\S+/g, '') // a folder may be called anything
+      .replace(/\brun (?=(?:test|build|lint|check|verify)\b)/g, '');
+    return t.type === 'shell' && FINITE.test(command) && !ENDLESS.test(command);
+  });
 }
 
 function readStdin(cb) {
@@ -272,6 +290,7 @@ function main(raw) {
     .filter(Boolean);
   if (!events.includes(kind)) return;
 
+  if (kind === 'done' && stillWorking(raw)) return;
   if (debounced(kind)) return;
 
   const lang = detectLang();

@@ -14,7 +14,7 @@ on:
         options: [patch, minor, major]
         default: patch
       notes:
-        description: "Note della versione (vuoto = commit dall'ultimo tag, raggruppati per feat/fix/altro)"
+        description: "Note della versione (vuoto = elenco dei commit dall'ultimo tag)"
         type: string
         required: false
 
@@ -58,9 +58,12 @@ jobs:
           V=$(node -p "require('./plugins/starterkit/.claude-plugin/plugin.json').version")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Nessuna modifica = bump gia' fatto da un'esecuzione che non e' riuscita ad aprire la PR.
           git add -A
-          git commit -m "chore: release v$V"
-          git push origin HEAD:develop
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: release v$V"
+            git push origin HEAD:develop
+          fi
           awk -v v="$V" '/^## /{ if (p) exit; if ($2 == v) p=1 } p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           printf '\n\n---\nMerge con **merge commit** (non squash), senza eliminare develop. La release parte da sola al merge.\n' >> "$RUNNER_TEMP/notes.md"
           gh pr create --base main --head develop --title "Release v$V" --body-file "$RUNNER_TEMP/notes.md"

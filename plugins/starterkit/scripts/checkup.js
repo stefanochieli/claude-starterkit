@@ -29,13 +29,20 @@ const list = (dir) => {
   }
 };
 const obj = (v) => (v && typeof v === 'object' ? v : {});
+const array = (v) => (Array.isArray(v) ? v : []);
 const compareVersions = (a, b) => String(a).localeCompare(String(b), 'en', { numeric: true });
 // Permission rules are free text: a command approved with "always allow" can carry a token.
 const redact = (rule) => String(rule)
-  .replace(/(:\/\/)[^/\s:@]+:[^/\s@]+@/g, '$1***@')
-  .replace(/\b(gh[pousr]_|github_pat_|sk-|xox[abposr]-|AKIA)[\w-]{8,}/g, '***')
+  .replace(/(:\/\/)[^/\s@]+@/g, '$1***@')
+  .replace(/\b(gh[pousr]_|github_pat_|glpat-|npm_|hf_|sk[-_]|xox[abposr]-|AKIA|AIza)[\w-]{8,}/g, '***')
+  .replace(/\beyJ[\w.-]{8,}/g, '***')
   .replace(/\b(bearer|basic)\s+[^\s"')*]+/gi, '$1 ***')
-  .replace(/((?:token|secret|passw(?:or)?d|api[_-]?key)["']?(?:\s*[=:]\s*|\s+)["']?)[^\s"')*:]+/gi, '$1***');
+  .replace(/((?:token|secret|passw(?:or)?d|pwd|credential|(?:api|access|private)[_-]?key)[\w-]*["']?=["']?)[^\s"')*]+/gi, '$1***')
+  .replace(/((?:token|secret|passw(?:or)?d|api[_-]?key)["']?(?:\s*[=:]\s*|\s+)["']?)[^\s"')*:]+/gi, '$1***')
+  .replace(/(\s(?:-u|--user)[=\s]?["']?[^\s:"'*]+:)[^\s"')*]+/g, '$1***')
+  .replace(/(\b(?:mysql|mysqldump|mysqladmin|mariadb)\b[^|;&]*?\s-p|\bsshpass\s+-p\s*)["']?[^\s"')*]+/g, '$1***')
+  // any other long word that mixes letters and digits looks like a key
+  .replace(/(?<![\w/.-])(?=[\w+-]*\d)(?=[\w+-]*[a-z])[\w+-]{32,}/gi, '***');
 const median = (a) => (a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : null);
 
 function globalClaudeMd(dir, template) {
@@ -55,20 +62,23 @@ function globalClaudeMd(dir, template) {
 function plugins(dir, settings, state) {
   const enabled = obj(settings.enabledPlugins);
   const usage = obj(state.pluginUsage);
-  const describe = (id, root, on) => ({
-    id,
-    version: obj(readJson(path.join(root, '.claude-plugin', 'plugin.json'))).version || 'unknown',
-    enabled: on,
-    skills: list(path.join(root, 'skills')).filter((d) => d.isDirectory()).length,
-    usesSinceInstall: obj(usage[id]).usageCount || 0,
-  });
+  const describe = (id, dirName, on) => {
+    const root = typeof dirName === 'string' ? dirName : path.join(dir, 'plugins', 'missing-install-path');
+    return {
+      id,
+      version: obj(readJson(path.join(root, '.claude-plugin', 'plugin.json'))).version || 'unknown',
+      enabled: on,
+      skills: list(path.join(root, 'skills')).filter((d) => d.isDirectory()).length,
+      usesSinceInstall: obj(usage[id]).usageCount || 0,
+    };
+  };
 
   const installed = Object.entries(obj(obj(readJson(path.join(dir, 'plugins', 'installed_plugins.json'))).plugins))
     .filter(([, copies]) => Array.isArray(copies) && copies[0])
     .map(([id, copies]) => {
       // A marketplace added from a local folder is read from that folder, not from the cache.
       const source = obj(obj(obj(settings.extraKnownMarketplaces)[id.split('@')[1]]).source);
-      const live = source.source === 'directory' && fs.existsSync(path.join(source.path, '.claude-plugin', 'plugin.json'));
+      const live = source.source === 'directory' && typeof source.path === 'string' && fs.existsSync(path.join(source.path, '.claude-plugin', 'plugin.json'));
       return describe(id, live ? source.path : copies[0].installPath, enabled[id] === true);
     });
 
@@ -106,7 +116,7 @@ function marketplaces(dir, settings) {
     const source = obj(obj(declared[name]).source || obj(known[name]).source);
     const auto = obj(declared[name]).autoUpdate ?? obj(known[name]).autoUpdate;
     const out = { name, source: source.source, autoUpdate: auto ?? 'default' };
-    if (source.path && !fs.existsSync(source.path)) out.pathMissing = true;
+    if (typeof source.path === 'string' && !fs.existsSync(source.path)) out.pathMissing = true;
     return out;
   });
 }
@@ -119,7 +129,8 @@ async function transcripts(dir, days) {
       const file = path.join(d, e.name);
       if (e.isDirectory()) walk(file);
       else if (e.name.endsWith('.jsonl')) {
-        const s = fs.statSync(file);
+        let s;
+        try { s = fs.statSync(file); } catch { continue; } // broken link, or deleted meanwhile
         if (s.mtimeMs >= cutoff) files.push({ file, size: s.size, mtime: s.mtimeMs });
       }
     }
@@ -238,9 +249,9 @@ async function collect(days) {
       effortLevel: settings.effortLevel ?? 'default',
       model: settings.model ?? 'default',
       defaultMode: obj(settings.permissions).defaultMode ?? 'default',
-      allow: (obj(settings.permissions).allow || []).map(redact),
+      allow: array(obj(settings.permissions).allow).map(redact),
       connectorsOff: settings.disableClaudeAiConnectors === true,
-      deniedMcpServers: (settings.deniedMcpServers || []).map((s) => s.serverName || '(by url or command)'),
+      deniedMcpServers: array(settings.deniedMcpServers).map((s) => obj(s).serverName || '(by url or command)'),
       missingPluginDirs: pluginDirs.filter((p) => !fs.existsSync(p)).length,
       claudeCodeAutoUpdates: state.autoUpdates ?? 'default',
     },

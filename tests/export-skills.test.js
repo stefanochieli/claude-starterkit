@@ -10,7 +10,7 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'export-skills.sh');
-const SKILLS = fs.readdirSync(path.join(ROOT, 'plugins', 'starterkit', 'skills'));
+const SKILLS = fs.readdirSync(path.join(ROOT, 'plugins', 'starterkit', 'skills')).filter((n) => n !== 'checkup'); // Claude Code only
 const hasBash = process.platform !== 'win32' && spawnSync('bash', ['-c', 'true']).status === 0;
 const opts = { skip: !hasBash && 'needs bash (Windows is covered by the CI PowerShell step)' };
 
@@ -29,6 +29,7 @@ test('copilot-repo export: portable frontmatter, no Claude Code placeholders, id
     assert.doesNotMatch(text, /\$ARGUMENTS|argument-hint|disable-model-invocation/);
     assert.match(text, /written for Claude Code/);
   }
+  assert.deepEqual(fs.readdirSync(path.join(repo, '.github', 'skills')).sort(), [...SKILLS].sort(), 'checkup is not exported');
   const again = run('--copilot-repo', repo);
   assert.match(again.stdout, /Already up to date/);
   assert.doesNotMatch(again.stdout, /Backup/);

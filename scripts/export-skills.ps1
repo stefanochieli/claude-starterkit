@@ -3,7 +3,7 @@
 #   - a copy in the GitHub Copilot skills folders (a repo's .github/skills, or ~/.copilot/skills).
 # The exported SKILL.md keeps only `name` and `description` in the frontmatter, replaces the
 # $ARGUMENTS placeholder (Claude Code only) with "what I wrote in my message", and adds a note.
-# The hooks and the verifier subagent are not exported: they only work in Claude Code.
+# The hooks, the verifier subagent and the checkup skill are not exported: they only work in Claude Code.
 # Idempotent. An existing, different SKILL.md in a Copilot folder is first saved as SKILL.md.bak-*.
 #
 # Usage: ./scripts/export-skills.ps1 [-Zip] [-ZipDir DIR] [-CopilotRepo PATH] [-CopilotUser] [-Skills a,b]
@@ -31,7 +31,8 @@ if ($CopilotRepo -ne '' -and -not (Test-Path -PathType Container $CopilotRepo)) 
   Write-Error "Not a directory: $CopilotRepo"; exit 1
 }
 
-$all = Get-ChildItem -Directory $skillsDir | ForEach-Object { $_.Name }
+$all = Get-ChildItem -Directory $skillsDir | ForEach-Object { $_.Name } |
+  Where-Object { $_ -ne 'checkup' }   # needs the plugin's checkup.js, so it works only in Claude Code
 $names = if ($Skills.Count -gt 0) { $Skills } else { $all }
 foreach ($n in $names) { if ($all -notcontains $n) { Write-Error "Unknown skill: $n"; exit 1 } }
 
