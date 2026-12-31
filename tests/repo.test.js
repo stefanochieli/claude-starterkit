@@ -71,9 +71,10 @@ test('a pull request into main must come from develop of this repository', () =>
   assert.match(wf, /if: github\.base_ref == 'main' && \(github\.head_ref != 'develop' \|\| github\.event\.pull_request\.head\.repo\.full_name != github\.repository\)\n.*\n.*\n\s+exit 1\n/);
 });
 
-test('workflow runs on pull requests and on pushes to main', () => {
+// Without `edited`, a green pull request into develop could be retargeted to main and merged.
+test('workflow runs on pull requests (also when the base changes) and on pushes to main', () => {
   const wf = read('.github/workflows/checks.yml');
-  assert.match(wf, /^on:\n  pull_request:\n  push:\n    branches: \[main\]/m);
+  assert.match(wf, /^on:\n  pull_request:\n(?:    #.*\n)?    types: \[opened, synchronize, reopened, edited\]\n  push:\n    branches: \[main\]/m);
 });
 
 test('plugin version is documented in the CHANGELOG and tagged by the tag-release workflow', () => {

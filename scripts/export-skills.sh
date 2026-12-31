@@ -4,7 +4,7 @@
 #   - a copy in the GitHub Copilot skills folders (a repo's .github/skills, or ~/.copilot/skills).
 # The exported SKILL.md keeps only `name` and `description` in the frontmatter, replaces the
 # $ARGUMENTS placeholder (Claude Code only) with "what I wrote in my message", and adds a note.
-# The hooks and the verifier subagent are not exported: they only work in Claude Code.
+# The hooks, the verifier subagent and the checkup skill are not exported: they only work in Claude Code.
 # Idempotent. An existing, different SKILL.md in a Copilot folder is first saved as SKILL.md.bak-*.
 #
 # Usage: scripts/export-skills.sh [--zip [DIR]] [--copilot-repo PATH] [--copilot-user] [--skills a,b]
@@ -39,6 +39,7 @@ if [ -n "$REPO" ] && [ ! -d "$REPO" ]; then echo "Not a directory: $REPO" >&2; e
 NAMES=""
 for d in "$SKILLS_DIR"/*/; do
   n="$(basename "$d")"
+  [ "$n" != checkup ] || continue # needs the plugin's checkup.js, so it works only in Claude Code
   if [ -n "$ONLY" ] && ! printf ',%s,' "$ONLY" | grep -q ",$n,"; then continue; fi
   NAMES="$NAMES $n"
 done

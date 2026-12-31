@@ -1,6 +1,6 @@
 name: tag-release
 
-# GitHub Release too for v<version> (notes from CHANGELOG.md), when the tag is new.
+# GitHub Release too for v<version> (notes from CHANGELOG.md), if missing.
 # Tags every release on main, once each if missing:
 #   v<version>                    from plugins/starterkit/.claude-plugin/plugin.json
 #   starterkit-copilot-v<version> from plugins/starterkit-copilot/plugin.json
@@ -31,10 +31,9 @@ jobs:
             echo "created $1"
           }
           V=$(node -p "require('./plugins/starterkit/.claude-plugin/plugin.json').version")
-          new=true
-          if git ls-remote --exit-code --tags origin "refs/tags/v$V" > /dev/null; then new=false; fi
           tag "v$V"
-          if [ "$new" = true ]; then
+          # Looked up on its own: a rerun after a failure finds the tag but still has to create the release.
+          if ! gh release view "v$V" > /dev/null 2>&1; then
             awk -v v="$V" '/^## /{ if (p) exit; if ($2 == v) p=1 } p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
             gh release create "v$V" --verify-tag --title "v$V" --notes-file "$RUNNER_TEMP/notes.md"
           fi

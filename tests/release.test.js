@@ -23,6 +23,26 @@ function fixture() {
 }
 const run = (name, root, ...a) => spawnSync(process.execPath, [script(name), ...a, '--root', root], { encoding: 'utf8' });
 
+test('bump: a version that was prepared but never tagged is not bumped again', () => {
+  const root = fixture();
+  assert.equal(run('bump-version.mjs', root, 'patch', '--notes', '- new').status, 0);
+  const before = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
+  assert.equal(run('bump-version.mjs', root, 'patch', '--notes', '- again').status, 0);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, MANIFEST), 'utf8')).version, '1.2.4');
+  assert.equal(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), before);
+});
+
+test('bump: headings in the notes do not look like another version', () => {
+  const root = fixture();
+  assert.equal(run('bump-version.mjs', root, 'patch', '--notes', '- a\n## Upgrade\n- b').status, 0);
+  assert.match(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), /^## 1\.2\.4\n\n- a\n### Upgrade\n- b\n\n## 1\.2\.3$/m);
+});
+
+test('tag-release looks up the GitHub Release on its own, so a rerun can still create it', () => {
+  const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'tag-release.yml'), 'utf8');
+  assert.match(wf, /if ! gh release view "v\$V"/);
+});
+
 test('check fails on an already tagged version, passes after the bump', () => {
   const root = fixture();
   assert.equal(run('check-release-version.mjs', root).status, 1);
