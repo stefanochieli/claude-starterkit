@@ -14,6 +14,10 @@ const FILE_EXT = /\.(?:js|ts|tsx|jsx|mjs|cjs|java|kt|py|go|rs|rb|cs|json|ya?ml|x
 
 // Tokens that contain "/" but are not repository paths: npm scopes, MIME types, git refs.
 const NOT_A_PATH = /^(?:@|(?:application|audio|image|multipart|text|video)\/|(?:origin|upstream|refs)\/)/;
+// Nor are product names and pairs of acronyms: `Node.js`, `GET/POST`, `I/O`.
+const NOT_A_FILE = /^(?:(?:Node|Next|Nuxt|Vue|React|Express|Nest|Three|D3|Chart|Electron)\.js|[A-Z]+(?:\/[A-Z]+)+)$/;
+// Loaded in every session; the ones in subfolders are read only when working there.
+const ALWAYS_ON = new Set(['.github/copilot-instructions.md', 'AGENTS.md', 'CLAUDE.md', '.claude/CLAUDE.md']);
 const norm = (t) => t.replace(/\r\n/g, '\n');
 
 function walk(root) {
@@ -21,7 +25,8 @@ function walk(root) {
   (function rec(dir) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       if (e.isDirectory()) {
-        if (!SKIP_DIRS.has(e.name)) rec(path.join(dir, e.name));
+        // .claude/worktrees holds whole copies of the repo
+        if (!SKIP_DIRS.has(e.name) && !(e.name === 'worktrees' && path.basename(dir) === '.claude')) rec(path.join(dir, e.name));
       } else out.push(path.relative(root, path.join(dir, e.name)).split(path.sep).join('/'));
     }
   })(root);
@@ -78,7 +83,7 @@ function check(root, { claude = false } = {}) {
   const fileSet = new Set(files);
   const dirSet = new Set(files.flatMap((f) => { const p = f.split('/'); return p.slice(0, -1).map((_, i) => p.slice(0, i + 1).join('/')); }));
 
-  const instr = files.filter((f) => f === '.github/copilot-instructions.md' || /^\.github\/instructions\/.+\.instructions\.md$/.test(f) || f === 'AGENTS.md' || f === 'CLAUDE.md');
+  const instr = files.filter((f) => f === '.github/copilot-instructions.md' || /^\.github\/instructions\/.+\.instructions\.md$/.test(f) || /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/.test(f));
   if (!claude && !instr.includes('.github/copilot-instructions.md')) add('warn', '.github/copilot-instructions.md', 'missing: Copilot has no repo-wide instructions');
 
   // Scripts of every package.json: in a monorepo (backend/ + frontend/) they are not at the root.
@@ -97,7 +102,7 @@ function check(root, { claude = false } = {}) {
     const bodyLines = body.split('\n');
     lines.set(f, new Set(bodyLines.map((l) => l.trim()).filter((l) => l.length > 25 && !l.startsWith('#') && !l.startsWith('<!--'))));
 
-    if (!/\.instructions\.md$/.test(f) && bodyLines.filter((l) => l.trim()).length > MAX_LINES) add('warn', f, `over ${MAX_LINES} non-empty lines: always-on weight`);
+    if (ALWAYS_ON.has(f) && bodyLines.filter((l) => l.trim()).length > MAX_LINES) add('warn', f, `over ${MAX_LINES} non-empty lines: always-on weight`);
 
     if (/\.instructions\.md$/.test(f)) {
       const fm = frontmatter(text);
@@ -121,17 +126,22 @@ function check(root, { claude = false } = {}) {
       const p = tok.replace(/^\.\//, '').replace(/:\d+(?::\d+)?$/, '');
       if (p.includes('..') || path.isAbsolute(p) || p.startsWith('~')) continue;
       if (/^\.\w+$/.test(p)) continue; // bare extension such as `.sh`
-      if (NOT_A_PATH.test(p) || p.split('/').some((part) => SKIP_DIRS.has(part))) continue; // generated folders are not walked
+      if (NOT_A_PATH.test(p) || NOT_A_FILE.test(p) || p.split('/').some((part) => SKIP_DIRS.has(part))) continue; // generated folders are not walked
       const looksLikePath = p.includes('/') || FILE_EXT.test(p);
       // a path may be written relative to a subfolder: accept a match on its tail
       const q = p.replace(/\/$/, '');
-      const exists = fileSet.has(q) || dirSet.has(q) || files.some((x) => x.endsWith('/' + q)) || [...dirSet].some((x) => x.endsWith('/' + q));
-      if (looksLikePath && !exists) add('error', f, `\`${tok}\` does not exist in the repo`);
+      const exists = fileSet.has(q) || dirSet.has(q) || files.some((x) => x.endsWith('/' + q)) || [...dirSet].some((x) => x.endsWith('/' + q))
+        || fs.existsSync(path.join(root, q)); // also behind a symbolic link, which is not walked
+      if (!looksLikePath || exists) continue;
+      // `src/gone.ts`, `docs/` and `Gone.java` are paths. `api/orders`, `feature/login` and `spring.jpa.properties` may not be.
+      const sure = p.endsWith('/') || (p.includes('/') ? FILE_EXT.test(p) || dirSet.has(p.split('/')[0]) : /^[^.]+\.\w+$/.test(p));
+      if (sure) add('error', f, `\`${tok}\` does not exist in the repo`);
+      else add('warn', f, `\`${tok}\` is not in the repo: fix it if it is meant to be a path`);
     }
   }
 
   // Same long line in two always-on files: one source of truth is enough.
-  const names = [...lines.keys()];
+  const names = [...lines.keys()].filter((f) => ALWAYS_ON.has(f) || /\.instructions\.md$/.test(f));
   for (let i = 0; i < names.length; i++) {
     for (let j = i + 1; j < names.length; j++) {
       const dup = [...lines.get(names[i])].filter((l) => lines.get(names[j]).has(l));

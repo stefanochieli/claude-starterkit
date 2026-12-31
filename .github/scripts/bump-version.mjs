@@ -23,16 +23,26 @@ for (let i = 0; i < args.length; i++) {
 const git = (...a) => spawnSync('git', a, { cwd: root, encoding: 'utf8' });
 const manifest = join(root, 'plugins/starterkit/.claude-plugin/plugin.json');
 const json = readFileSync(manifest, 'utf8');
-const [maj, min, pat] = JSON.parse(json).version.split('.').map(Number);
+const current = JSON.parse(json).version;
+const tags = (git('tag', '-l', 'v*', '--sort=-version:refname').stdout || '').split('\n').filter(Boolean);
+// Versione gia' preparata ma mai rilasciata (es. PR non creata): un secondo bump salterebbe un numero.
+if (tags.length && !tags.includes(`v${current}`)) {
+  console.log(`bump-version: v${current} e' gia' pronta e senza tag, nessuna modifica. Per cambiare le note modifica CHANGELOG.md.`);
+  process.exit(0);
+}
+const [maj, min, pat] = current.split('.').map(Number);
 const next = kind === 'major' ? `${maj + 1}.0.0` : kind === 'minor' ? `${maj}.${min + 1}.0` : `${maj}.${min}.${pat + 1}`;
 
 if (notes === null) {
-  const last = (git('tag', '-l', 'v*', '--sort=-version:refname').stdout || '').split('\n').find(Boolean);
+  const last = tags[0];
   const log = git('log', ...(last ? [`${last}..HEAD`] : ['-n', '30']), '--no-merges', '--pretty=%s');
   if (log.status !== 0) fail('git log fallito');
   notes = log.stdout.split('\n').filter((s) => s && !/^chore: release v\d/.test(s)).map((s) => `- ${s}`).join('\n');
   if (!notes) fail('nessun commit dall\'ultimo tag: usa --notes "testo"');
 }
+
+// Un titolo "# " o "## " nelle note sembrerebbe un'altra versione e troncherebbe la release.
+notes = notes.replace(/^#{1,2}(?=\s)/gm, '###');
 
 const clPath = join(root, 'CHANGELOG.md');
 const changelog = readFileSync(clPath, 'utf8');

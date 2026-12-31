@@ -173,7 +173,9 @@ test('web-defence template is valid JSON and point at the hook', () => {
   const entry = perms.hooks.PreToolUse[0];
   assert.match(entry.matcher, /Bash/);
   assert.match(entry.matcher, /WebFetch/);
-  assert.match(entry.hooks[0].command, /guard-web\.js/);
+  // exec form: `$CLAUDE_PROJECT_DIR` in a shell string is empty in PowerShell, and the guard would be off
+  assert.equal(entry.hooks[0].command, 'node');
+  assert.deepEqual(entry.hooks[0].args, ['${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-web.js']);
   assert.ok(perms.permissions.deny.includes('Read(./.env)'));
   assert.ok(!perms.permissions.ask.includes('WebFetch'), 'a bare WebFetch in ask cancels the domain allow list');
   assert.ok(perms.permissions.allow.every((r) => r.startsWith('WebFetch(domain:')));
