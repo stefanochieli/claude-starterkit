@@ -17,7 +17,7 @@ Mode: $ARGUMENTS (empty means "report": no changes). Answer in the language I wr
 
 ## 1. Read
 
-- User level: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/checkup.js" --setup` (`settings.allow` with credentials masked, plugins). Then the hooks, `ask` and `deny` rules in `~/.claude/settings.json`, its CLAUDE.md, and the MCP servers.
+- User level: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/checkup.js"` (`settings.allow` with credentials masked, plugins). Then the hooks, `ask` and `deny` rules in `~/.claude/settings.json`, its CLAUDE.md, and the MCP servers.
 - The current project, and others only if I name them: `.claude/settings.json`, `.claude/hooks/`, `.mcp.json`, CLAUDE.md. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-instructions.js" <dir> --claude` (read-only): it lists paths and `npm run` scripts cited in CLAUDE.md that do not exist. Check each hit before proposing a fix.
 
 ## 2. Look for
