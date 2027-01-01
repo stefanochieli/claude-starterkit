@@ -322,6 +322,7 @@ function askForSegment(tokens, ctx) {
   }
   if (bin === 'uvx') return MSG_INSTALL;
   if (bin === 'uv' && (sub === 'add' || (sub === 'pip' && nonFlags(rest)[1] === 'install') || sub === 'tool')) return MSG_INSTALL;
+  if (bin === 'uv' && sub === 'run' && rest.some((t) => /^--with(?:=|$)/.test(t))) return MSG_INSTALL;
   if (bin === 'pipx' && ['install', 'run', 'inject'].includes(sub)) return MSG_INSTALL;
   if (bin === 'poetry' && sub === 'add') return MSG_INSTALL;
 
@@ -431,17 +432,20 @@ function runsDownload(text) {
 
 // Commands that execute text given as an argument or on stdin, besides the shells in RUNS_CODE.
 const RUNS_TEXT = /^(?:ssh|tmux|screen|script|watch|parallel|at|batch|crontab|trap|alias|flock|entr|expect|osascript|wsl|schtasks|systemd-run|lua|rscript)$/;
+const GIT_RUNS_TEXT = /^(?:rebase|bisect|submodule|filter-branch)$/;
+const SHELL_SCRIPT = /\.(?:sh|bash|zsh|ksh|ps1|bat|cmd)$/i; // what is written there is likely to be run later
 function runsText(segments, text) {
   const baseName = (f) => stripQuotes(f).replace(/^.*[\\/]/, '');
   const written = new Set();
   for (const m of text.matchAll(/>>?\s*([^\s<>&|;()]+)/g)) written.add(baseName(m[1]));
   const commands = segments.map(tokensOf).filter((t) => t.length);
   for (const t of commands) if (binName(t[0]) === 'tee') for (const f of nonFlags(t.slice(1))) written.add(baseName(f));
+  if ([...written].some((f) => SHELL_SCRIPT.test(f))) return true;
   return commands.some((t) => {
     const bin = binName(t[0]);
     if (RUNS_TEXT.test(bin)) return true;
     if (/^[gmn]?awk$/.test(bin)) return /system_|getline/.test(t.join(' '));
-    if (bin === 'git') return t.some((a) => a.startsWith('alias.'));
+    if (bin === 'git') return t.some((a) => a.startsWith('alias.') || GIT_RUNS_TEXT.test(a)); // rebase --exec "..."
     if (bin === 'npx' || bin === 'npm') return t.some((a) => a === '-c' || a === '--call');
     // a file written by this same command and then run: echo "..." > x.sh && ./x.sh
     const file = bin === 'source' || bin === '.' ? t[1] : /[\\/]/.test(t[0]) ? t[0] : '';
