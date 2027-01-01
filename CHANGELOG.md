@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.0
+
+- `checkup` now covers only what the built-in `/doctor` does not: an outdated plugin copy that hides a newer synced one, marketplace auto-update, missing plugin folders and the global CLAUDE.md. For unused plugins and MCP servers, startup context and slow hooks, run `/doctor`.
+- `audit-config` is now a web-risk audit: broad `allow` rules, no pipe-to-shell guard, `WebFetch` without a domain, unpinned MCP servers, plus dead references in CLAUDE.md. Usage and stale skills are left to `/doctor`, `/skill-doctor` and `/doctor prompt-audit`.
+- `setup-project` quotes any repository text that addresses AI agents instead of only hinting at it.
+- `checkup.js` no longer reads session transcripts. It takes no arguments and prints no token, MCP or hook statistics.
+- `evals/` (not part of the plugin): seven cases that compare the skills with Claude alone. They run by hand with `claude plugin eval`.
+
 ## 0.14.2
 
 - Alerts: "Claude is done" no longer plays while a subagent, a workflow or a background build or test is still running. A background dev server does not silence it.
