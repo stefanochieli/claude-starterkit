@@ -58,9 +58,21 @@ const PREFIX = '(?:sudo\\s+)?(?:env\\s+)?(?:[\\w./-]*/)?';
 // script of its own: `| python3 -m json.tool` or `| node -e "..."` read stdin as data.
 const STDIN_ONLY = '(?=(?:\\s+(?!-[a-zA-Z]*[cmepE](?![\\w-])|--(?:eval|print)\\b)-[\\w=-]+)*(?:\\s+-)?\\s*(?:$|[;&|<>)"\'\\n]))';
 const SHELL = `${PREFIX}(?:(?:[a-z]*sh|pwsh|powershell)(?:\\.exe)?\\b|(?:python[0-9.]*|perl|ruby|node)(?:\\.exe)?${STDIN_ONLY})`;
+// `downloader ... | target` within one command, read in one pass: a single regex is slow on long input.
+const pipeInto = (downloader, target) => ({
+  test(text) {
+    let downloaded = false;
+    for (const [m] of text.matchAll(new RegExp(`[\\n;&]|\\b${downloader}\\b|\\|(?=\\s*${target})`, 'gi'))) {
+      if (m === '|') {
+        if (downloaded) return true;
+      } else downloaded = !/[\n;&]/.test(m);
+    }
+    return false;
+  },
+});
 const DENY_RULES = [
-  [new RegExp(`\\b(?:curl|wget)\\b[^\\n;&]*\\|\\s*${SHELL}`, 'i'), 'piping a download into a shell or interpreter'],
-  [new RegExp(`\\b${DOWNLOADER}\\b[^\\n;&]*\\|\\s*(?:iex|invoke-expression)\\b`, 'i'), 'piping a download into iex (Invoke-Expression)'],
+  [pipeInto('(?:curl|wget)', SHELL), 'piping a download into a shell or interpreter'],
+  [pipeInto(DOWNLOADER, '(?:iex|invoke-expression)\\b'), 'piping a download into iex (Invoke-Expression)'],
   [/\b(?:iex|invoke-expression)\b[^\n]*(?:downloadstring|downloadfile|new-object\s+(?:system\.)?net\.webclient|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b)/i, 'iex on downloaded content'],
   [new RegExp(`\\b[a-z]*sh\\s+(?:-c\\s+)?["']?\\$\\(\\s*(?:curl|wget)\\b`, 'i'), 'running the output of a download as a script'],
   [new RegExp(`\\b[a-z]*sh\\s+<\\(\\s*(?:curl|wget)\\b`, 'i'), 'running the output of a download as a script'],
