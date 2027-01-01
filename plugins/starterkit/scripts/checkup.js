@@ -5,7 +5,8 @@
 // (and pay for) its own log parser on every run. Local files only, no network.
 // Never prints environment values, credentials, or any text from a conversation.
 //
-// Usage: node checkup.js [days]     (default 30)
+// Usage: node checkup.js --setup    settings, plugins, marketplaces, CLAUDE.md: what the skills use
+//        node checkup.js [days]     the same plus totals from the session transcripts (default 30)
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -235,7 +236,7 @@ async function transcripts(dir, days) {
   };
 }
 
-async function collect(days) {
+async function collect(days, setupOnly) {
   const custom = process.env.CLAUDE_CONFIG_DIR;
   const dir = custom || path.join(os.homedir(), '.claude');
   const settings = obj(readJson(path.join(dir, 'settings.json')));
@@ -259,15 +260,16 @@ async function collect(days) {
     own: { skills: own('skills'), agents: own('agents'), commands: own('commands') },
     plugins: plugins(dir, settings, state),
     marketplaces: marketplaces(dir, settings),
-    ...(await transcripts(dir, days)),
+    ...(setupOnly ? {} : await transcripts(dir, days)),
   };
 }
 
 if (require.main === module) {
-  const days = process.argv[2] === undefined ? 30 : Number(process.argv[2]);
+  const setupOnly = process.argv[2] === '--setup';
+  const days = setupOnly || process.argv[2] === undefined ? 30 : Number(process.argv[2]);
   if (!Number.isInteger(days) || days < 1) {
-    console.error('Usage: node checkup.js [days]');
+    console.error('Usage: node checkup.js [--setup | days]');
     process.exit(2);
   }
-  collect(days).then((r) => console.log(JSON.stringify(r)));
+  collect(days, setupOnly).then((r) => console.log(JSON.stringify(r)));
 }

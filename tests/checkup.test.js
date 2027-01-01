@@ -110,3 +110,15 @@ test('masks credentials inside allow rules and keeps the rest', (t) => {
 test('rejects a bad number of days', (t) => {
   assert.equal(setup(t).run('soon').status, 2);
 });
+
+test('--setup prints the setup facts without reading the transcripts', (t) => {
+  const { write, run } = setup(t);
+  write('settings.json', { extraKnownMarketplaces: { m: { source: { source: 'github', repo: 'a/b' } } } });
+  write('projects/p/a.jsonl', reply('m1', { input_tokens: 10 }));
+  const { json } = run('--setup');
+  assert.deepEqual(json.marketplaces, [{ name: 'm', source: 'github', autoUpdate: 'default' }]);
+  assert.equal(json.globalClaudeMd.block, 'missing');
+  assert.equal(json.tokens, undefined);
+  assert.equal(json.transcripts, undefined);
+  assert.equal(run('30').json.tokens.total, 10);
+});

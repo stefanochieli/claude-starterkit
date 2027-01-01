@@ -6,6 +6,7 @@ notify hooks (`scripts/notify.js`), read-only fact collector (`scripts/checkup.j
 - Test: `node --test`
 - Shell syntax: `bash -n scripts/install-global.sh && bash -n scripts/export-skills.sh`
 - Manifests (needs the claude CLI): `claude plugin validate .` and `claude plugin validate plugins/starterkit`
+- Skill evals (real model calls on your account, about $6 at list price; by hand before a release, never in CI): see `evals/README.md`
 - Alert dry run: `STARTERKIT_NOTIFY_DRYRUN=1 node plugins/starterkit/scripts/notify.js done`
 
 ## Verification (mandatory before saying "done")
