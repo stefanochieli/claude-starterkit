@@ -18,7 +18,7 @@ Skills and the `verifier` agent run only when invoked. `checkup` and `audit-conf
 - `scripts/export-skills.sh` / `.ps1`: copies or zips the skills to the folders you name.
 - `setup-project` and `audit-config` propose changes and wait for your OK. This is an instruction to the model, not a sandbox: your permission settings are what enforces it.
 
-The templates (`guard-web.js`, `web-defence.json`) are not enabled by the plugin. `guard-web.js` reduces risk but is not a security boundary: it fails open and matches text patterns.
+The templates (`guard-web.js`, `web-defence.json`) are not enabled by the plugin. `guard-web.js` reduces risk but is not a security boundary: it fails open and matches text patterns. Known to get through: a download saved to a file or a variable and run by a later step, a script that itself downloads code, encoded or obfuscated commands, and programs it does not know that run a quoted string. Permission rules and the sandbox are what enforces a limit.
 
 ## Reporting a problem
 

@@ -1,10 +1,10 @@
-// guard-web-version: 3
+// guard-web-version: 4
 // guard-web: PreToolUse hook that defends an agent against malicious web results
 // (README or search hits that say "run this installer", invented or typo-squatted
 // package names, instructions hidden in pages). Copy it to .claude/hooks/guard-web.js
 // and register it with the hooks block of web-defence.json. Needs only Node 18+, no dependencies.
 //
-//   deny  pipe-to-shell, certutil -urlcache, bitsadmin /transfer, mshta, direct
+//   deny  running a download (pipe-to-shell, eval "$(curl ...)", source <(curl ...)) from any host, certutil -urlcache, bitsadmin /transfer, mshta, direct
 //         downloads of .exe/.msi/.ps1/.sh
 //   ask   package installs and network access (WebFetch, curl, wget, iwr, irm,
 //         git clone) to a domain that is not in the allowed list
@@ -14,7 +14,11 @@
 // (comma-separated), plus every WebFetch(domain:...) rule found in the project's
 // .claude/settings.json and .claude/settings.local.json. A domain also covers its
 // subdomains. Quoted text and heredocs are data (a commit message may mention any command) unless
-// the command also runs a shell or an interpreter. It does no lookups of any kind: no network, no age checks, no LLM.
+// the command also runs a shell, an interpreter or something else that executes its text (ssh, crontab, ...).
+// It does no lookups of any kind: no network, no age checks, no LLM.
+//
+// It lowers the risk, it is not a barrier: it reads command text, so a download saved to a file or a
+// variable and run later, or an encoded command, gets through. Permissions and a sandbox are the barrier.
 //
 // The file has no require/import at the top level, so it runs the same as CommonJS
 // and with "type": "module". Any internal error exits 0 (fail open): the hook must
@@ -86,6 +90,7 @@ const RUNS_CODE = /(?:^|[\s;&|()`\\/])(?:(?:ba|z|da|k|fi|c|tc|pw)?sh|powershell|
 // heredoc bodies are gone and $(...) stays visible, and `code`, the strings that a shell will run.
 function readCommand(src, esc) {
   const code = [];
+  const strings = []; // every quoted string and heredoc body
   const posix = esc === '\\';
   let steps = 0;
 
@@ -107,7 +112,9 @@ function readCommand(src, esc) {
         const end = c === "'" ? src.indexOf("'", i + 1) : closingQuote(i + 1);
         if (end < 0) { out += ' '; i++; continue; } // not a string after all, such as an apostrophe
         const body = src.slice(i + 1, end);
-        if (RUNS_STRING.test(out)) code.push(c === '"' ? body.split(esc + '"').join('"') : body);
+        const string = c === '"' ? body.split(esc + '"').join('"') : body;
+        strings.push(string);
+        if (RUNS_STRING.test(out)) code.push(string);
         out += c === '"' ? expand(body) : asWord(body);
         i = end + 1;
       } else if (c === '#' && /(?:^|[\s;&|(])$/.test(out)) {
@@ -140,6 +147,7 @@ function readCommand(src, esc) {
             body += line + '\n';
             i = eol + 1;
           }
+          strings.push(body);
           if (!h.literal) out += expand(body) + '\n';
         }
       } else {
@@ -171,22 +179,23 @@ function readCommand(src, esc) {
       const sub = body[i] === '$' && body[i + 1] === '(';
       if (!sub && !(posix && body[i] === '`')) { word += asWord(body[i]); continue; }
       const inner = readCommand.part(body.slice(i + (sub ? 2 : 1)), esc, sub ? ')' : '`');
-      commands += ' $(' + inner.text + ')';
+      commands += '  $(' + inner.text + ')'; // two spaces: it belongs to the word before it
       code.push(...inner.code);
+      strings.push(...inner.strings);
       i += inner.length + (sub ? 1 : 0);
       word += '_';
     }
     return word + commands;
   }
 
-  return { scan, code };
+  return { scan, code, strings };
 }
 let budget = 2000;
 readCommand.part = (src, esc, close) => {
   if (--budget < 0) throw new Error('nested too deeply');
   const reader = readCommand(src, esc);
   const [text, length] = reader.scan(0, close);
-  return { text, length, code: reader.code };
+  return { text, length, code: reader.code, strings: reader.strings };
 };
 
 const stripRedirects = (s) => s.replace(/(^|\s)(?:\d*>>?|&>>?|<)(?:&\d|\s*[^\s<>&|]+)?/g, '$1');
@@ -212,6 +221,10 @@ const WRAPPERS = {
   nohup: [],
   command: [],
   exec: [],
+  doas: ['-u', '-C'],
+  setsid: [],
+  stdbuf: ['-i', '-o', '-e'],
+  busybox: [],
 };
 
 function tokensOf(segment) {
@@ -220,11 +233,15 @@ function tokensOf(segment) {
   let fromStdin = false;
   while (t.length) {
     if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(t[0]) || /^(?:if|then|elif|else|while|until|do|!)$/.test(t[0])) { t.shift(); continue; }
+    if (!Object.hasOwn(WRAPPERS, binName(t[0]))) break;
     const wrapper = WRAPPERS[binName(t[0])];
-    if (!wrapper) break;
     if (binName(t[0]) === 'xargs') fromStdin = true;
     t.shift();
-    while (t.length && isFlag(t[0])) if (wrapper.includes(t.shift())) t.shift();
+    while (t.length && isFlag(t[0])) {
+      const flag = t.shift();
+      // `-iu root` is `-i -u root`
+      if (wrapper.includes(flag) || (/^-\w{2,}$/.test(flag) && wrapper.includes('-' + flag.at(-1)))) t.shift();
+    }
     if (wrapper === WRAPPERS.timeout) t.shift(); // the duration
   }
   if (fromStdin && t.length) t.push('names-from-stdin');
@@ -352,12 +369,99 @@ function npxLike(args, ctx, alwaysRemote) {
   return ctx.localBin(name) ? null : MSG_INSTALL;
 }
 
+// --------------------------------------------- downloads that are executed
+const isDownloader = (t) => /^(?:curl|wget)$/.test(binName(t));
+const isShell = (t) => /^(?:(?:ba|z|da|k|fi|c|tc|pw)?sh|powershell)$/.test(binName(t));
+const isInterpreter = (t) => /^(?:python[0-9.]*|py|perl|ruby|node|php)$/.test(binName(t));
+const isCodeFlag = (t) => /^(?:-[a-zA-Z]*[ceEpr]|--eval|--print)$/.test(t);
+const isStdin = (t) => /^(?:-|\/dev\/stdin|\/dev\/fd\/0)$/.test(t);
+const startsDownload = (text) => isDownloader(tokensOf(text)[0]);
+
+// Does this command execute what it reads from stdin? `bash deploy.sh` and `python3 -m json.tool` do not.
+function runsStdin(tokens) {
+  const [bin, ...args] = tokens;
+  if (bin === 'source' || bin === '.') return isStdin(args[0] || '');
+  if (!isShell(bin) && !isInterpreter(bin)) return false;
+  if (args.at(-1) === 'names-from-stdin') { // xargs sh -c, xargs -I {} sh -c {}
+    const rest = args.slice(0, -1);
+    return rest.every(isFlag) || (isCodeFlag(rest.at(-2) || '') && /^(?:\{\}|__|%)$/.test(rest.at(-1)));
+  }
+  if (isShell(bin) && args.some((a) => /^-[a-z]*s$/.test(a))) return true;
+  return !args.some((a) => isCodeFlag(a) || a === '-m') && args.every((a) => isFlag(a) || isStdin(a));
+}
+
+// `text` comes from readCommand. Looks at which command receives the download, so the host does not matter.
+function runsDownload(text) {
+  const plain = text.replace(/\d*>&[\d-]/g, ' ').replace(/&>/g, '>').replace(/\|&/g, '|');
+
+  // curl ... | sudo -u root bash
+  for (const pipeline of plain.split(/&&|\|\||[;&\n]/)) {
+    let downloaded = false;
+    for (const stage of pipeline.split('|')) {
+      const parts = stage.split(/[()`]/).filter((p) => p.trim());
+      if (downloaded && parts.length && runsStdin(tokensOf(parts[0]))) return true;
+      downloaded ||= parts.some(startsDownload);
+    }
+  }
+
+  // eval "$(curl ...)", source <(curl ...), bash <<< "$(curl ...)", python3 -c "$(curl ...)"
+  for (const m of plain.matchAll(/\$\(|<\(|`/g)) {
+    if (!startsDownload(plain.slice(m.index + m[0].length, m.index + 2000).split(/[;&|\n()`]/, 1)[0])) continue;
+    const before = plain.slice(Math.max(0, m.index - 2000), m.index).split(/[;&|\n()`]/).at(-1);
+    const tokens = tokensOf(before);
+    const bin = tokens[0];
+    if (!bin) continue;
+    if (/<\s*(?:\S+ {2})?$/.test(before)) { // <<< "$(...)" or < <(...)
+      if (runsStdin(tokens)) return true;
+      continue;
+    }
+    if (/^(?:eval|iex|invoke-expression)$/i.test(bin)) return true;
+    if (bin === 'source' || bin === '.') {
+      if (tokens.length === 1) return true;
+      continue;
+    }
+    if (!isShell(bin) && !isInterpreter(bin)) continue;
+    const args = withoutFlagValues(tokens.slice(1), isShell(bin) ? ['-o', '+o', '-O', '--rcfile', '--init-file'] : []);
+    // "$(...)" is read as the word _ followed by the substitution: here it must be the whole argument
+    if (/(?:^|\s)_ {2}$/.test(before)) args.pop();
+    if (args.every(isFlag) && (isShell(bin) || m[0] === '<(' || isCodeFlag(args.at(-1) || ''))) return true;
+  }
+  return false;
+}
+
+// Commands that execute text given as an argument or on stdin, besides the shells in RUNS_CODE.
+const RUNS_TEXT = /^(?:ssh|tmux|screen|script|watch|parallel|at|batch|crontab|trap|alias|flock|entr|expect|osascript|wsl|schtasks|systemd-run|lua|rscript)$/;
+function runsText(segments, text) {
+  const baseName = (f) => stripQuotes(f).replace(/^.*[\\/]/, '');
+  const written = new Set();
+  for (const m of text.matchAll(/>>?\s*([^\s<>&|;()]+)/g)) written.add(baseName(m[1]));
+  const commands = segments.map(tokensOf).filter((t) => t.length);
+  for (const t of commands) if (binName(t[0]) === 'tee') for (const f of nonFlags(t.slice(1))) written.add(baseName(f));
+  return commands.some((t) => {
+    const bin = binName(t[0]);
+    if (RUNS_TEXT.test(bin)) return true;
+    if (/^[gmn]?awk$/.test(bin)) return /system_|getline/.test(t.join(' '));
+    if (bin === 'git') return t.some((a) => a.startsWith('alias.'));
+    if (bin === 'npx' || bin === 'npm') return t.some((a) => a === '-c' || a === '--call');
+    // a file written by this same command and then run: echo "..." > x.sh && ./x.sh
+    const file = bin === 'source' || bin === '.' ? t[1] : /[\\/]/.test(t[0]) ? t[0] : '';
+    return !!file && written.has(baseName(file));
+  });
+}
+
 // ------------------------------------------------------------------ decision
 // Every simple command, also inside (...), $(...), `...`, loops, `a & b` and `sh -c "..."`.
 function segmentsOf({ text, code }, esc, depth = 0) {
   const plain = text.replace(/\d*>&[\d-]/g, ' ').replace(/&>/g, '>');
   const own = plain.split(/[;&|\n()`]|(?:^|\s)[{}](?=\s|$)/);
   return depth > 4 ? own : own.concat(...code.map((c) => segmentsOf(readCommand.part(c, esc), esc, depth + 1)));
+}
+
+// Also looks inside quoted strings, unless they are only data.
+function downloadRuns(read, esc, data, depth = 0) {
+  if (runsDownload(read.text)) return true;
+  if (data || depth > 4) return false;
+  return read.strings.some((s) => /curl|wget/.test(s) && downloadRuns(readCommand.part(s, esc), esc, data, depth + 1));
 }
 
 function decide(toolName, input, ctx) {
@@ -375,16 +479,23 @@ function decide(toolName, input, ctx) {
   let segments;
   let data = false; // is quoted text only data?
   let text = command;
+  let found = false;
   try {
     const read = readCommand.part(command, esc);
     segments = segmentsOf(read, esc);
     text = read.text;
-    data = !RUNS_CODE.test(text);
+    data = !RUNS_CODE.test(text) && !runsText(segments, text);
+    try {
+      found = downloadRuns(read, esc, data);
+    } catch {
+      data = false; // nested too deeply to follow: judge the raw text too
+    }
   } catch {
     segments = []; // unreadable: judge the raw text
   }
   // Something here could run the quoted text (echo "curl ... | sh" | bash): judge the raw text too.
   if (!data) segments = segments.concat(command.split(/&&|\|\||;|\||\n/));
+  if (found) return ['deny', MSG_DENY('running a download as code')];
   const plain = forDeny(data ? text : command);
   for (const [re, why] of DENY_RULES) if (re.test(plain)) return ['deny', MSG_DENY(why)];
 
