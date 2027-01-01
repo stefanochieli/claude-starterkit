@@ -29,35 +29,9 @@ function setup(t) {
   return { dir, write, run };
 }
 
-const reply = (id, usage, content = [], ageDays = 0) => JSON.stringify({
-  type: 'assistant',
-  timestamp: new Date(Date.now() - ageDays * 864e5).toISOString(),
-  sessionId: 's1',
-  message: { id, model: 'm', usage, content },
-});
-
 test('an empty config folder works and reports a missing global CLAUDE.md', (t) => {
   const { json } = setup(t).run();
   assert.deepEqual(json.globalClaudeMd, { exists: false, block: 'missing' });
-  assert.equal(json.tokens.total, 0);
-  assert.equal(json.tokens.medianAtSessionStart, null);
-});
-
-test('counts each response once, ignores old lines and broken lines', (t) => {
-  const { write, run } = setup(t);
-  const usage = { input_tokens: 10, cache_creation_input_tokens: 20, cache_read_input_tokens: 70, output_tokens: 5 };
-  const call = { type: 'tool_use', id: 'c1', name: 'mcp__used__do' };
-  write('projects/p/a.jsonl', [
-    JSON.stringify({ timestamp: new Date().toISOString(), attachment: { type: 'deferred_tools_delta', addedNames: ['mcp__used__do', 'mcp__idle__x', 'mcp__idle__y'] } }),
-    reply('m1', usage, [call]),
-    reply('m1', usage, [call]),
-    reply('old', usage, [], 60),
-    '{"broken',
-  ].join('\n'));
-  const { json } = run();
-  assert.equal(json.tokens.total, 105);
-  assert.equal(json.tokens.medianAtSessionStart, 100);
-  assert.deepEqual(json.mcpServers, [{ name: 'idle', tools: 2, calls: 0 }, { name: 'used', tools: 1, calls: 1 }]);
 });
 
 test('finds an older local copy that hides a newer synced one, until it is disabled', (t) => {
@@ -107,18 +81,11 @@ test('masks credentials inside allow rules and keeps the rest', (t) => {
   assert.equal(r.json.settings.allow[4], 'Bash(git branch*)');
 });
 
-test('rejects a bad number of days', (t) => {
-  assert.equal(setup(t).run('soon').status, 2);
-});
-
-test('--setup prints the setup facts without reading the transcripts', (t) => {
+test('session transcripts are not read', (t) => {
   const { write, run } = setup(t);
   write('settings.json', { extraKnownMarketplaces: { m: { source: { source: 'github', repo: 'a/b' } } } });
-  write('projects/p/a.jsonl', reply('m1', { input_tokens: 10 }));
-  const { json } = run('--setup');
-  assert.deepEqual(json.marketplaces, [{ name: 'm', source: 'github', autoUpdate: 'default' }]);
-  assert.equal(json.globalClaudeMd.block, 'missing');
-  assert.equal(json.tokens, undefined);
-  assert.equal(json.transcripts, undefined);
-  assert.equal(run('30').json.tokens.total, 10);
+  const before = run();
+  write('projects/p/a.jsonl', JSON.stringify({ type: 'assistant', timestamp: new Date().toISOString(), message: { id: 'm1', usage: { input_tokens: 10 } } }));
+  assert.equal(run().stdout, before.stdout);
+  assert.deepEqual(before.json.marketplaces, [{ name: 'm', source: 'github', autoUpdate: 'default' }]);
 });
