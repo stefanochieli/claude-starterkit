@@ -58,9 +58,21 @@ const PREFIX = '(?:sudo\\s+)?(?:env\\s+)?(?:[\\w./-]*/)?';
 // script of its own: `| python3 -m json.tool` or `| node -e "..."` read stdin as data.
 const STDIN_ONLY = '(?=(?:\\s+(?!-[a-zA-Z]*[cmepE](?![\\w-])|--(?:eval|print)\\b)-[\\w=-]+)*(?:\\s+-)?\\s*(?:$|[;&|<>)"\'\\n]))';
 const SHELL = `${PREFIX}(?:(?:[a-z]*sh|pwsh|powershell)(?:\\.exe)?\\b|(?:python[0-9.]*|perl|ruby|node)(?:\\.exe)?${STDIN_ONLY})`;
+// `downloader ... | target` within one command, read in one pass: a single regex is slow on long input.
+const pipeInto = (downloader, target) => ({
+  test(text) {
+    let downloaded = false;
+    for (const [m] of text.matchAll(new RegExp(`[\\n;&]|\\b${downloader}\\b|\\|(?=\\s*${target})`, 'gi'))) {
+      if (m === '|') {
+        if (downloaded) return true;
+      } else downloaded = !/[\n;&]/.test(m);
+    }
+    return false;
+  },
+});
 const DENY_RULES = [
-  [new RegExp(`\\b(?:curl|wget)\\b[^\\n;&]*\\|\\s*${SHELL}`, 'i'), 'piping a download into a shell or interpreter'],
-  [new RegExp(`\\b${DOWNLOADER}\\b[^\\n;&]*\\|\\s*(?:iex|invoke-expression)\\b`, 'i'), 'piping a download into iex (Invoke-Expression)'],
+  [pipeInto('(?:curl|wget)', SHELL), 'piping a download into a shell or interpreter'],
+  [pipeInto(DOWNLOADER, '(?:iex|invoke-expression)\\b'), 'piping a download into iex (Invoke-Expression)'],
   [/\b(?:iex|invoke-expression)\b[^\n]*(?:downloadstring|downloadfile|new-object\s+(?:system\.)?net\.webclient|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b)/i, 'iex on downloaded content'],
   [new RegExp(`\\b[a-z]*sh\\s+(?:-c\\s+)?["']?\\$\\(\\s*(?:curl|wget)\\b`, 'i'), 'running the output of a download as a script'],
   [new RegExp(`\\b[a-z]*sh\\s+<\\(\\s*(?:curl|wget)\\b`, 'i'), 'running the output of a download as a script'],
@@ -322,6 +334,7 @@ function askForSegment(tokens, ctx) {
   }
   if (bin === 'uvx') return MSG_INSTALL;
   if (bin === 'uv' && (sub === 'add' || (sub === 'pip' && nonFlags(rest)[1] === 'install') || sub === 'tool')) return MSG_INSTALL;
+  if (bin === 'uv' && sub === 'run' && rest.some((t) => /^--with(?:=|$)/.test(t))) return MSG_INSTALL;
   if (bin === 'pipx' && ['install', 'run', 'inject'].includes(sub)) return MSG_INSTALL;
   if (bin === 'poetry' && sub === 'add') return MSG_INSTALL;
 
@@ -431,17 +444,20 @@ function runsDownload(text) {
 
 // Commands that execute text given as an argument or on stdin, besides the shells in RUNS_CODE.
 const RUNS_TEXT = /^(?:ssh|tmux|screen|script|watch|parallel|at|batch|crontab|trap|alias|flock|entr|expect|osascript|wsl|schtasks|systemd-run|lua|rscript)$/;
+const GIT_RUNS_TEXT = /^(?:rebase|bisect|submodule|filter-branch)$/;
+const SHELL_SCRIPT = /\.(?:sh|bash|zsh|ksh|ps1|bat|cmd)$/i; // what is written there is likely to be run later
 function runsText(segments, text) {
   const baseName = (f) => stripQuotes(f).replace(/^.*[\\/]/, '');
   const written = new Set();
   for (const m of text.matchAll(/>>?\s*([^\s<>&|;()]+)/g)) written.add(baseName(m[1]));
   const commands = segments.map(tokensOf).filter((t) => t.length);
   for (const t of commands) if (binName(t[0]) === 'tee') for (const f of nonFlags(t.slice(1))) written.add(baseName(f));
+  if ([...written].some((f) => SHELL_SCRIPT.test(f))) return true;
   return commands.some((t) => {
     const bin = binName(t[0]);
     if (RUNS_TEXT.test(bin)) return true;
     if (/^[gmn]?awk$/.test(bin)) return /system_|getline/.test(t.join(' '));
-    if (bin === 'git') return t.some((a) => a.startsWith('alias.'));
+    if (bin === 'git') return t.some((a) => a.startsWith('alias.') || GIT_RUNS_TEXT.test(a)); // rebase --exec "..."
     if (bin === 'npx' || bin === 'npm') return t.some((a) => a === '-c' || a === '--call');
     // a file written by this same command and then run: echo "..." > x.sh && ./x.sh
     const file = bin === 'source' || bin === '.' ? t[1] : /[\\/]/.test(t[0]) ? t[0] : '';
