@@ -102,6 +102,7 @@ test('skills keep their key instructions', () => {
   assert.match(setup, /Start Phase 3 without my confirmation/);
   assert.match(setup, /Write no file in this phase/);
   assert.match(setup, /guard-web\.js/);
+  assert.match(setup, /guard-web-version: N` line is missing or lower/);
   assert.match(setup, /web-defence\.json/);
   assert.match(setup, /bare `WebFetch` in `ask`/);
   assert.match(setup, /no sandbox/i);
